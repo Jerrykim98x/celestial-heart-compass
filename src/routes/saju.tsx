@@ -1,0 +1,87 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { useState, type FormEvent } from "react";
+
+import { BirthInfoFields } from "@/components/forms/BirthInfoFields";
+import { PageHero } from "@/components/layout/PageHero";
+import { Button } from "@/components/ui/button";
+import { emptyBirthInfo, validateBirthInfo, type BirthInfoErrors } from "@/lib/domain/birth-schema";
+import type { BirthInfo } from "@/lib/domain/types";
+import { savePendingRequest } from "@/services/request-store";
+
+export const Route = createFileRoute("/saju")({
+  head: () => ({
+    meta: [
+      { title: "나의 사주 분석 — 운명서고" },
+      { name: "description", content: "출생정보를 입력하고 사주팔자, 자미두수, 서양 점성술로 나의 운명을 분석해 보세요." },
+      { property: "og:title", content: "나의 사주 분석 — 운명서고" },
+      { property: "og:description", content: "세 가지 운명의 언어로 읽는 나의 기질과 연애 성향." },
+    ],
+  }),
+  component: SajuPage,
+});
+
+const TIPS = [
+  { t: "출생시간", d: "시주(時柱)와 자미두수 명궁, 점성술 상승궁이 출생시간으로 결정됩니다. 모르시면 '출생시간 모름'을 선택하세요." },
+  { t: "양력 / 음력", d: "주민등록상 생일이 음력이라면 음력을 선택해 주세요. 윤달 여부는 다음 단계에서 확인합니다." },
+  { t: "출생 도시", d: "지역별 경도 차이를 보정해 보다 정확한 시간을 계산합니다." },
+];
+
+function SajuPage() {
+  const navigate = useNavigate();
+  const [info, setInfo] = useState<BirthInfo>(emptyBirthInfo);
+  const [errors, setErrors] = useState<BirthInfoErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleChange = (next: BirthInfo) => {
+    setInfo(next);
+    if (submitted) {
+      const r = validateBirthInfo(next);
+      setErrors(r.ok ? {} : r.errors);
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+    const r = validateBirthInfo(info);
+    if (!r.ok) {
+      setErrors(r.errors);
+      return;
+    }
+    savePendingRequest({ kind: "personal", subjects: [r.data] });
+    navigate({ to: "/report" });
+  };
+
+  return (
+    <>
+      <PageHero
+        kicker="My Four Pillars"
+        title="나의 사주 분석"
+        description="태어난 순간의 기록이 당신이라는 책의 첫 장이 됩니다. 정확할수록 해석은 깊어집니다."
+      />
+      <div className="mx-auto grid max-w-5xl gap-8 px-5 lg:grid-cols-[1fr_320px]">
+        <form onSubmit={handleSubmit} noValidate className="panel frame-corners rounded-sm p-6 sm:p-10">
+          <h2 className="mb-8 flex items-center gap-3 text-lg font-semibold text-foreground">
+            <span className="font-serif text-primary">命</span> 출생정보
+          </h2>
+          <BirthInfoFields idPrefix="me" value={info} onChange={handleChange} errors={errors} />
+          <Button type="submit" variant="gold" size="xl" className="mt-10 w-full">
+            분석 시작하기 <ArrowRight />
+          </Button>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            입력하신 정보는 분석에만 사용되며 외부에 공개되지 않습니다.
+          </p>
+        </form>
+        <aside className="space-y-4">
+          {TIPS.map((tip) => (
+            <div key={tip.t} className="rounded-sm border border-border bg-ink/40 p-5">
+              <p className="font-serif text-sm text-gold-soft">{tip.t}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tip.d}</p>
+            </div>
+          ))}
+        </aside>
+      </div>
+    </>
+  );
+}

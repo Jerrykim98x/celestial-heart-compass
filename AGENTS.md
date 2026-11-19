@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Domain types and validation live in `src/lib/domain/` (framework-agnostic) so future server functions, DB rows and the calculation engine reuse them.
+- The UI gets reports only through the `AnalysisEngine` interface in `src/services/analysis-engine.ts`; swap the mock for a real calc-engine/AI implementation there instead of touching pages.
+- Input pages pass birth info to `/report` via `src/services/request-store.ts` (sessionStorage) until reports are persisted with ids.
+- Every report tab renders through `AnalysisPanel` (title, summary, details, evidence + optional chart) to keep tabs consistent.
+- The site is dark-first with brand tokens in `src/styles.css`; there is no theme toggle.
