@@ -1,31 +1,40 @@
-import { sampleReport, sampleSubjects } from "@/data/sample-report";
-import type { AnalysisRequest, FortuneReport } from "@/lib/domain/types";
+import { toSajuInput } from "@/lib/domain/to-saju-input";
+import type { AnalysisRequest, BirthInfo } from "@/lib/domain/types";
+import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 
 /**
- * Integration seam for real analysis. A future implementation can:
- *  1. call a saju / ziwei / ephemeris calculation engine (server function),
- *  2. send the structured chart to an LLM for interpretation,
- *  3. persist the report in the database.
- * The UI only depends on this interface, so swapping `analysisEngine` is the only change needed.
+ * Integration seam for analysis. Only real engine output flows through here — never sample data.
+ * Next steps plug in behind this interface: remaining saju calculations, then an AI layer that
+ * reads the computed chart (it may not create or change pillars), then persistence.
  */
-export interface AnalysisEngine {
-  analyze(request: AnalysisRequest): Promise<FortuneReport>;
+export interface SubjectAnalysis {
+  info: BirthInfo;
+  /** null when the birth info could not be turned into engine input. */
+  saju: SajuChart | null;
 }
 
-/** Prototype engine: returns sample content personalised with the submitted names. */
-export const mockAnalysisEngine: AnalysisEngine = {
+export interface AnalysisResult {
+  kind: AnalysisRequest["kind"];
+  subjects: SubjectAnalysis[];
+  /** Not implemented: 자미두수, 서양 점성술, 궁합, AI 해석. */
+  ziwei: null;
+  astrology: null;
+  compatibility: null;
+  interpretation: null;
+}
+
+export interface AnalysisEngine {
+  analyze(request: AnalysisRequest): Promise<AnalysisResult>;
+}
+
+export const localSajuEngine: AnalysisEngine = {
   async analyze(request) {
-    await new Promise((r) => setTimeout(r, 1400));
-    const subjects: FortuneReport["subjects"] =
-      request.kind === "couple" ? request.subjects : [request.subjects[0], sampleSubjects[1]];
-    return {
-      ...sampleReport,
-      id: `local-${Date.now()}`,
-      kind: request.kind,
-      createdAt: new Date().toISOString().slice(0, 10),
-      subjects,
-    };
+    const subjects = request.subjects.map((info) => {
+      const input = toSajuInput(info);
+      return { info, saju: input ? calculateSajuChart(input) : null };
+    });
+    return { kind: request.kind, subjects, ziwei: null, astrology: null, compatibility: null, interpretation: null };
   },
 };
 
-export const analysisEngine: AnalysisEngine = mockAnalysisEngine;
+export const analysisEngine: AnalysisEngine = localSajuEngine;

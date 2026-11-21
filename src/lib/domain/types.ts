@@ -9,13 +9,16 @@ export type CalendarType = "solar" | "lunar";
 export interface BirthInfo {
   name: string;
   gender: Gender;
-  /** ISO date, YYYY-MM-DD, as entered (solar or lunar per `calendar`). */
+  /** "YYYY-MM-DD" as entered (solar or lunar per `calendar`); zero-padded after validation. */
   birthDate: string;
   calendar: CalendarType;
+  /** Lunar input only: the date is in a leap month (윤달). */
+  isLeapMonth: boolean;
   /** HH:mm, 24h. Empty when `timeUnknown` is true. */
   birthTime: string;
   timeUnknown: boolean;
-  birthCity: string;
+  /** Id from the engine's built-in birth place list (coordinates + IANA time zone). */
+  birthPlaceId: string;
 }
 
 export type ReportKind = "personal" | "couple";

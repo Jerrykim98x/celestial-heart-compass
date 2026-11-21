@@ -32,7 +32,9 @@ use the editor.
 ## Project rules
 
 - Domain types and validation live in `src/lib/domain/` (framework-agnostic) so future server functions, DB rows and the calculation engine reuse them.
-- The UI gets reports only through the `AnalysisEngine` interface in `src/services/analysis-engine.ts`; swap the mock for a real calc-engine/AI implementation there instead of touching pages.
+- The UI gets results only through the `AnalysisEngine` interface in `src/services/analysis-engine.ts`, which returns real engine output only; add new calculators/AI behind it instead of touching pages.
+- `src/lib/saju/` is a pure, deterministic TypeScript engine (no DOM, no network, no AI; must run on Cloudflare Workers). Every derived value is a `Computed<T>` — anything not truly computed is `unavailable` with a reason, never sample data. Policy lives in `policy.ts` and is recorded with `ENGINE_VERSION` in each chart; bump the version on any result-changing change.
+- Engine tests run in the node vitest environment (`// @vitest-environment node`) and take expected values only from cited references in `src/lib/saju/fixtures/` (e.g. KASI), never from the engine's own output.
 - Input pages pass birth info to `/report` via `src/services/request-store.ts` (sessionStorage) until reports are persisted with ids.
-- Every report tab renders through `AnalysisPanel` (title, summary, details, evidence + optional chart) to keep tabs consistent.
+- `src/data/sample-report.ts` is fictional design-preview content: show it only on the labelled sample preview (no submitted request), never merged into a user's report. Unimplemented report tabs use `PreparingPanel`.
 - The site is dark-first with brand tokens in `src/styles.css`; there is no theme toggle.

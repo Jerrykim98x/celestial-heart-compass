@@ -1,8 +1,8 @@
 import type { BirthInfo, FortuneReport } from "@/lib/domain/types";
 
 /**
- * Placeholder content for the prototype. No real calculation happens here —
- * a future calculation engine + AI layer will produce the same `FortuneReport` shape.
+ * FICTIONAL design-preview content. It is not a calculation result and must only be shown on the
+ * clearly labelled sample preview (no submitted request). Never merge it into a user's report.
  */
 
 export const sampleSubjects: [BirthInfo, BirthInfo] = [
@@ -11,18 +11,20 @@ export const sampleSubjects: [BirthInfo, BirthInfo] = [
     gender: "female",
     birthDate: "1994-03-17",
     calendar: "solar",
+    isLeapMonth: false,
     birthTime: "07:30",
     timeUnknown: false,
-    birthCity: "서울",
+    birthPlaceId: "seoul",
   },
   {
     name: "도윤",
     gender: "male",
     birthDate: "1992-10-05",
     calendar: "solar",
+    isLeapMonth: false,
     birthTime: "",
     timeUnknown: true,
-    birthCity: "부산",
+    birthPlaceId: "busan",
   },
 ];
 

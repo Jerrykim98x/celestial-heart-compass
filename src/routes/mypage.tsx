@@ -1,10 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, LogIn, Plus } from "lucide-react";
+import { LogIn, Plus } from "lucide-react";
 
 import { PageHero } from "@/components/layout/PageHero";
-import { SubjectCard } from "@/components/report/SubjectCard";
 import { Button } from "@/components/ui/button";
-import { sampleReport, sampleSubjects } from "@/data/sample-report";
 
 export const Route = createFileRoute("/mypage")({
   head: () => ({
@@ -18,12 +16,6 @@ export const Route = createFileRoute("/mypage")({
   component: MyPage,
 });
 
-const SAVED_REPORTS = [
-  { id: sampleReport.id, title: "서연 × 도윤 연애 궁합", date: "2026.11.20", tag: "궁합", score: 87 },
-  { id: "sample-002", title: "서연 — 2027 신년 운세", date: "2026.11.02", tag: "운세", score: null },
-  { id: "sample-003", title: "서연 — 나의 사주 분석", date: "2026.10.14", tag: "사주", score: null },
-];
-
 function MyPage() {
   return (
     <>
@@ -34,7 +26,7 @@ function MyPage() {
             客
           </span>
           <p className="mt-4 font-serif text-lg text-foreground">게스트</p>
-          <p className="mt-1 text-xs text-muted-foreground">로그인하면 리포트를 영구 보관할 수 있어요.</p>
+          <p className="mt-1 text-xs text-muted-foreground">로그인하면 리포트를 보관할 수 있어요.</p>
           <Button variant="gold" className="mt-6 w-full" disabled>
             <LogIn /> 로그인 (준비 중)
           </Button>
@@ -42,38 +34,24 @@ function MyPage() {
 
         <div className="space-y-6">
           <section className="panel rounded-sm p-6 sm:p-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-foreground">저장된 프로필</h2>
-              <Button asChild variant="ghost" size="sm" className="text-primary">
+            <h2 className="text-lg font-semibold text-foreground">저장된 프로필</h2>
+            <div className="mt-5 rounded-sm border border-dashed border-border px-5 py-10 text-center">
+              <p className="text-sm text-muted-foreground">저장된 프로필이 없습니다.</p>
+              <p className="mt-1 text-xs text-muted-foreground/70">프로필 저장은 로그인 기능과 함께 제공될 예정입니다.</p>
+              <Button asChild variant="gilded" size="sm" className="mt-5">
                 <Link to="/saju">
-                  <Plus /> 추가
+                  <Plus /> 출생정보 입력하기
                 </Link>
               </Button>
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <SubjectCard info={sampleSubjects[0]} role="나" />
-              <SubjectCard info={sampleSubjects[1]} role="인연" />
             </div>
           </section>
 
           <section className="panel rounded-sm p-6 sm:p-8">
             <h2 className="text-lg font-semibold text-foreground">리포트 보관함</h2>
-            <ul className="mt-5 divide-y divide-border">
-              {SAVED_REPORTS.map((r) => (
-                <li key={r.id}>
-                  <Link to="/report" className="group flex items-center gap-4 py-4">
-                    <span className="rounded-sm border border-primary/40 px-2 py-1 text-xs text-gold-soft">{r.tag}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-serif text-base text-foreground group-hover:text-primary">{r.title}</p>
-                      <p className="text-xs text-muted-foreground">{r.date}</p>
-                    </div>
-                    {r.score !== null && <span className="font-display text-xl text-primary">{r.score}</span>}
-                    <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs text-muted-foreground/70">현재는 예시 목록입니다.</p>
+            <div className="mt-5 rounded-sm border border-dashed border-border px-5 py-10 text-center">
+              <p className="text-sm text-muted-foreground">보관된 리포트가 없습니다.</p>
+              <p className="mt-1 text-xs text-muted-foreground/70">리포트 저장은 로그인 기능과 함께 제공될 예정입니다.</p>
+            </div>
           </section>
         </div>
       </div>

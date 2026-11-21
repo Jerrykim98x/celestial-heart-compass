@@ -63,7 +63,7 @@ export function AnalysisPanel({ section, visual }: { section: AnalysisSection; v
           ))}
         </dl>
         <p className="mt-5 text-xs leading-relaxed text-muted-foreground/70">
-          현재는 미리보기용 샘플 근거입니다. 실제 서비스에서는 계산 엔진의 결과가 표시됩니다.
+          예시 화면의 가상 근거입니다. 실제 계산 결과가 아닙니다.
         </p>
       </aside>
     </article>

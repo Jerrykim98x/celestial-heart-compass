@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { RotateCcw } from "lucide-react";
+import { Info, RotateCcw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AnalyzingOverlay } from "@/components/forms/AnalyzingOverlay";
@@ -7,15 +7,17 @@ import { OrnamentDivider } from "@/components/ornaments/Ornaments";
 import { AnalysisPanel } from "@/components/report/AnalysisPanel";
 import { AstroChart } from "@/components/report/AstroChart";
 import { CompatibilityChart } from "@/components/report/CompatibilityChart";
+import { EngineSajuPanel } from "@/components/report/EngineSajuPanel";
 import { FlowTimeline } from "@/components/report/FlowTimeline";
+import { PreparingPanel } from "@/components/report/PreparingPanel";
 import { SajuChart } from "@/components/report/SajuChart";
 import { SubjectCard } from "@/components/report/SubjectCard";
 import { ZiweiChart } from "@/components/report/ZiweiChart";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sampleReport } from "@/data/sample-report";
-import type { AnalysisTabId, FortuneReport } from "@/lib/domain/types";
-import { analysisEngine } from "@/services/analysis-engine";
+import type { AnalysisTabId } from "@/lib/domain/types";
+import { analysisEngine, type AnalysisResult } from "@/services/analysis-engine";
 import { loadPendingRequest } from "@/services/request-store";
 
 export const Route = createFileRoute("/report")({
@@ -30,7 +32,16 @@ export const Route = createFileRoute("/report")({
   component: ReportPage,
 });
 
-type State = { status: "loading" } | { status: "ready"; report: FortuneReport; isSample: boolean };
+const TABS: { id: AnalysisTabId; label: string; hanja: string }[] = [
+  { id: "overview", label: "종합 분석", hanja: "總" },
+  { id: "saju", label: "사주팔자", hanja: "四柱" },
+  { id: "ziwei", label: "자미두수", hanja: "紫微" },
+  { id: "astrology", label: "서양 점성술", hanja: "星" },
+  { id: "compatibility", label: "연애 궁합", hanja: "緣" },
+  { id: "flow", label: "미래의 관계 흐름", hanja: "運" },
+];
+
+type State = { status: "loading" } | { status: "sample" } | { status: "ready"; result: AnalysisResult };
 
 function ReportPage() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -38,12 +49,12 @@ function ReportPage() {
   useEffect(() => {
     const request = loadPendingRequest();
     if (!request) {
-      setState({ status: "ready", report: sampleReport, isSample: true });
+      setState({ status: "sample" });
       return;
     }
     let cancelled = false;
-    analysisEngine.analyze(request).then((report) => {
-      if (!cancelled) setState({ status: "ready", report, isSample: false });
+    analysisEngine.analyze(request).then((result) => {
+      if (!cancelled) setState({ status: "ready", result });
     });
     return () => {
       cancelled = true;
@@ -51,10 +62,113 @@ function ReportPage() {
   }, []);
 
   if (state.status === "loading") return <AnalyzingOverlay />;
+  return state.status === "sample" ? <SampleReport /> : <EngineReport result={state.result} />;
+}
 
-  const { report, isSample } = state;
-  const me = report.subjects[0];
-  const partner = report.subjects[1];
+function ReportTabs({ children }: { children: ReactNode }) {
+  return (
+    <Tabs defaultValue="saju" className="mt-12">
+      <div className="sticky top-16 z-30 -mx-5 border-y border-border bg-ink/85 px-5 backdrop-blur-md md:top-20">
+        <TabsList className="scrollbar-none h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
+          {TABS.map((s) => (
+            <TabsTrigger
+              key={s.id}
+              value={s.id}
+              className="relative shrink-0 rounded-none px-4 py-4 text-sm text-muted-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-primary after:opacity-0 after:transition-opacity hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:after:opacity-100"
+            >
+              <span className="mr-1.5 font-serif text-xs opacity-70">{s.hanja}</span>
+              {s.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      {children}
+    </Tabs>
+  );
+}
+
+function ReportActions() {
+  return (
+    <div className="mt-14 flex flex-col justify-center gap-3 sm:flex-row">
+      <Button asChild variant="gilded" size="xl">
+        <Link to="/saju">
+          <RotateCcw /> 다른 사주 분석하기
+        </Link>
+      </Button>
+      <Button asChild variant="gold" size="xl">
+        <Link to="/compatibility">새 궁합 알아보기</Link>
+      </Button>
+    </div>
+  );
+}
+
+/* ---------- Real engine output ---------- */
+
+function EngineReport({ result }: { result: AnalysisResult }) {
+  const isCouple = result.kind === "couple";
+  const names = result.subjects.map((s) => s.info.name).join(" × ");
+
+  return (
+    <div className="mx-auto max-w-6xl px-5">
+      <header className="pb-10 pt-14 text-center md:pt-20">
+        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">Fortune Report</p>
+        <h1 className="mx-auto mt-4 max-w-3xl text-2xl font-semibold leading-snug text-foreground sm:text-4xl">
+          {isCouple ? `${names}의 인연 기록` : `${names}님의 운명 기록`}
+        </h1>
+        <OrnamentDivider className="mt-6" />
+        <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
+          <Info className="mt-0.5 size-4 shrink-0" />
+          계산 엔진 개발 단계입니다. 지금은 출생 시각 보정(음력 변환·당시 표준시·진태양시)까지 실제로 계산하며, 명식과 해석은 준비 중입니다.
+        </p>
+      </header>
+
+      <div className={isCouple ? "mx-auto grid max-w-3xl gap-3 sm:grid-cols-2" : "mx-auto max-w-md"}>
+        {result.subjects.map((s, i) => (
+          <SubjectCard key={i} info={s.info} role={isCouple ? (i === 0 ? "본인" : "상대방") : "분석 대상"} />
+        ))}
+      </div>
+
+      <ReportTabs>
+        <TabsContent value="overview" className="mt-8 animate-fade-up">
+          <PreparingPanel hanja="總" title="종합 분석" description="세 가지 체계의 계산이 끝난 뒤, 계산 결과만을 근거로 한 종합 해석을 제공할 예정입니다." />
+        </TabsContent>
+        <TabsContent value="saju" className="mt-8 animate-fade-up space-y-10">
+          {result.subjects.map((s, i) => (
+            <EngineSajuPanel key={i} info={s.info} chart={s.saju} />
+          ))}
+        </TabsContent>
+        <TabsContent value="ziwei" className="mt-8 animate-fade-up">
+          <PreparingPanel hanja="紫微" title="자미두수 명반" description="자미두수 명반 계산은 아직 구현되지 않았습니다. 준비되면 이곳에 표시됩니다." />
+        </TabsContent>
+        <TabsContent value="astrology" className="mt-8 animate-fade-up">
+          <PreparingPanel hanja="星" title="서양 점성술 천궁도" description="출생 차트(행성 위치·하우스) 계산은 아직 구현되지 않았습니다. 준비되면 이곳에 표시됩니다." />
+        </TabsContent>
+        <TabsContent value="compatibility" className="mt-8 animate-fade-up">
+          {isCouple ? (
+            <PreparingPanel hanja="緣" title="연애 궁합" description="두 사람의 명식 계산이 완료된 뒤 궁합 분석을 제공할 예정입니다." />
+          ) : (
+            <PreparingPanel hanja="緣" title="연애 궁합" description="궁합은 두 사람의 출생정보가 필요합니다. 상대방 정보를 함께 입력해 주세요.">
+              <Button asChild variant="gilded">
+                <Link to="/compatibility">두 사람의 궁합 입력하기</Link>
+              </Button>
+            </PreparingPanel>
+          )}
+        </TabsContent>
+        <TabsContent value="flow" className="mt-8 animate-fade-up">
+          <PreparingPanel hanja="運" title="미래의 관계 흐름" description="대운·세운 계산이 구현된 뒤 시기별 흐름을 제공할 예정입니다." />
+        </TabsContent>
+      </ReportTabs>
+
+      <ReportActions />
+    </div>
+  );
+}
+
+/* ---------- Clearly labelled fictional design preview ---------- */
+
+function SampleReport() {
+  const report = sampleReport;
+  const [me, partner] = report.subjects;
   const visuals: Partial<Record<AnalysisTabId, ReactNode>> = {
     saju: <SajuChart saju={report.saju} />,
     ziwei: <ZiweiChart ziwei={report.ziwei} name={me.name} />,
@@ -65,65 +179,36 @@ function ReportPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5">
+      <div className="sticky top-16 z-40 -mx-5 border-b border-primary/40 bg-primary/15 px-5 py-2.5 text-center text-xs text-gold-soft backdrop-blur-md md:top-20">
+        예시 화면입니다 · 가상의 인물과 내용으로, 실제 계산 결과가 아닙니다
+      </div>
       <header className="pb-10 pt-14 text-center md:pt-20">
-        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">Fortune Report</p>
-        <h1 className="mx-auto mt-4 max-w-3xl text-2xl font-semibold leading-snug text-foreground sm:text-4xl">
-          {report.headline}
-        </h1>
+        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">Sample Preview</p>
+        <h1 className="mx-auto mt-4 max-w-3xl text-2xl font-semibold leading-snug text-foreground sm:text-4xl">{report.headline}</h1>
         <OrnamentDivider className="mt-6" />
-        {isSample && (
-          <p className="mx-auto mt-6 w-fit rounded-full border border-primary/30 px-4 py-1.5 text-xs text-gold-soft">
-            샘플 리포트 미리보기입니다
-          </p>
-        )}
-        {!isSample && report.kind === "personal" && (
-          <p className="mx-auto mt-6 max-w-md text-xs text-muted-foreground">
-            연애 궁합 탭은 예시 상대와의 결과입니다. 실제 상대와의 궁합은{" "}
-            <Link to="/compatibility" className="text-primary underline-offset-4 hover:underline">
-              연애 궁합
-            </Link>
-            에서 확인하세요.
-          </p>
-        )}
+        <p className="mx-auto mt-6 max-w-md text-sm text-muted-foreground">
+          리포트 화면 구성을 보여주기 위한 예시입니다. 내 결과를 보려면{" "}
+          <Link to="/saju" className="text-primary underline-offset-4 hover:underline">
+            출생정보를 입력
+          </Link>
+          해 주세요.
+        </p>
       </header>
 
       <div className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-2">
-        <SubjectCard info={me} role={report.kind === "couple" ? "본인" : "분석 대상"} />
-        {partner && <SubjectCard info={partner} role={report.kind === "couple" ? "상대방" : "예시 상대"} />}
+        <SubjectCard info={me} role="예시 인물" />
+        {partner && <SubjectCard info={partner} role="예시 인물" />}
       </div>
 
-      <Tabs defaultValue="overview" className="mt-12">
-        <div className="sticky top-16 z-30 -mx-5 border-y border-border bg-ink/85 px-5 backdrop-blur-md md:top-20">
-          <TabsList className="scrollbar-none h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
-            {report.sections.map((s) => (
-              <TabsTrigger
-                key={s.id}
-                value={s.id}
-                className="relative shrink-0 rounded-none px-4 py-4 text-sm text-muted-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-primary after:opacity-0 after:transition-opacity hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:after:opacity-100"
-              >
-                <span className="mr-1.5 font-serif text-xs opacity-70">{s.hanja}</span>
-                {s.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+      <ReportTabs>
         {report.sections.map((s) => (
           <TabsContent key={s.id} value={s.id} className="mt-8 animate-fade-up">
             <AnalysisPanel section={s} visual={visuals[s.id]} />
           </TabsContent>
         ))}
-      </Tabs>
+      </ReportTabs>
 
-      <div className="mt-14 flex flex-col justify-center gap-3 sm:flex-row">
-        <Button asChild variant="gilded" size="xl">
-          <Link to="/saju">
-            <RotateCcw /> 다른 사주 분석하기
-          </Link>
-        </Button>
-        <Button asChild variant="gold" size="xl">
-          <Link to="/compatibility">새 궁합 알아보기</Link>
-        </Button>
-      </div>
+      <ReportActions />
     </div>
   );
 }
