@@ -121,7 +121,9 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
               )}
             </dl>
           ) : (
-            <p className="mt-4 text-sm text-destructive">{n.detail ?? REASON_LABEL[n.reason]}</p>
+            <p className="mt-4 text-sm text-destructive">
+              {n.status === "unavailable" ? (n.detail ?? REASON_LABEL[n.reason]) : "출생 시각 후보가 여러 개라 확정하지 못했습니다."}
+            </p>
           )}
         </section>
 
