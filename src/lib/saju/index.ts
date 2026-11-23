@@ -5,7 +5,7 @@ import { computed, unavailable } from "./computed";
 import { calculateLuck } from "./luck";
 import { calculatePillars } from "./pillars";
 import { ENGINE_NAME, ENGINE_VERSION, resolvePolicy, type PolicyOverrides, type SajuPolicy } from "./policy";
-import { civilDayRange, formatNaive, presentDayOffsetMinutes, wallTimeToInstant } from "./time/normalize";
+import { civilDayRange, daylightSavingMinutes, formatNaive, presentDayOffsetMinutes, wallTimeToInstant } from "./time/normalize";
 import { solarTimeAt } from "./time/solar-time";
 import type { CivilDate, Computed, EngineWarning, NormalizedBirth, SajuChart, SajuInput } from "./types";
 
@@ -130,6 +130,7 @@ function normalizeBirth(input: SajuInput, policy: SajuPolicy, warnings: EngineWa
       effectiveTime: formatNaive(effectiveMs),
       corrections: {
         longitudeMinutes: (solar.localMeanMs - wallMs) / 60_000,
+        daylightSavingMinutes: daylightSavingMinutes(epochMs, location.timeZone),
         equationOfTimeMinutes: solar.equationOfTimeMinutes,
       },
     },

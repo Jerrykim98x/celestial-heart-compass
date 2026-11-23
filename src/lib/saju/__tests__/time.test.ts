@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { wallTimeToInstant } from "../time/normalize";
+import { daylightSavingMinutes, wallTimeToInstant } from "../time/normalize";
 import { solarTimeAt } from "../time/solar-time";
 
 describe("civil time → UTC (IANA time zone history)", () => {
@@ -51,5 +51,25 @@ describe("solar time corrections", () => {
   it("equation of time is about −14.2 min on Feb 11", () => {
     const { equationOfTimeMinutes } = solarTimeAt(Date.UTC(2025, 1, 11, 3, 0), 37.5665, 126.978);
     expect(Math.abs(equationOfTimeMinutes + 14.2)).toBeLessThan(0.5);
+  });
+});
+
+// IANA tzdata (asia, Rule ROK): Korea 1988 DST was +1h; 1955-01-01 was plain standard time (UTC+8:30);
+// the 1961-08-10 change from UTC+8:30 to UTC+9 was a permanent standard-time change, not DST.
+describe("daylight saving share of the civil offset", () => {
+  it("Seoul summer 1988 contains 60 minutes of DST", () => {
+    expect(daylightSavingMinutes(Date.UTC(1988, 6, 15, 2, 0), "Asia/Seoul")).toBe(60);
+  });
+
+  it("Seoul 1955-01-01 contains no DST", () => {
+    expect(daylightSavingMinutes(Date.UTC(1955, 0, 1, 3, 30), "Asia/Seoul")).toBe(0);
+  });
+
+  it("Seoul after the 1961 standard-time change contains no DST", () => {
+    expect(daylightSavingMinutes(Date.UTC(1961, 9, 1, 3, 0), "Asia/Seoul")).toBe(0);
+  });
+
+  it("Seoul today contains no DST", () => {
+    expect(daylightSavingMinutes(Date.UTC(2025, 6, 15, 3, 0), "Asia/Seoul")).toBe(0);
   });
 });

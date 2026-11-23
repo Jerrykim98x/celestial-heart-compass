@@ -5,6 +5,8 @@
 - 계산 엔진 기반: `src/lib/saju/` 폴더 구조, 타입, 계산 정책(`policy.ts`, ENGINE_VERSION), Vitest 단위 테스트 환경
 - 라이브러리 연결 및 Workers 호환 확인: korean-lunar-calendar, astronomy-engine, @js-temporal/polyfill
 - 실제 계산: 음력→양력(KASI), 윤달 구분, 출생 지역(위도·경도·IANA 시간대), 과거 표준시·서머타임, 진태양시 보정, 절기 시각
+- 화면 검증 완료: 사주·궁합 입력 → 결과, 보정값 엔진 일치, 시간 미상 시주 미산출, 샘플 미혼입, 모바일 배치
+- 결과 화면에서 서머타임 시간을 경도 보정과 분리 표시
 - 안전 조치: 미계산 명식을 샘플로 대체하지 않음, 개인 분석에 가상 상대 미삽입, 시간 미상 시 시주 미산출, 자미두수·점성술은 준비 중 표시
 
 ## 남은 작업
@@ -20,5 +22,4 @@
 9. Supabase 연동 — 저장·인증 (Lovable Cloud)
 
 ## 검증 대기
-- 궁합 입력 → 결과 제출 전체 흐름 (이전 검증에서 미확인)
 - publish 전 Cloudflare Workers 실제 배포 확인

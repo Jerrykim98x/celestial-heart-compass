@@ -115,6 +115,8 @@ export interface NormalizedBirth {
   corrections: {
     /** Local mean time minus civil clock, minutes. */
     longitudeMinutes: number;
+    /** Daylight saving contained in the civil clock at birth, minutes (0 when none). Part of `longitudeMinutes`. */
+    daylightSavingMinutes: number;
     /** Apparent minus mean solar time, minutes. */
     equationOfTimeMinutes: number;
   } | null;

@@ -44,7 +44,7 @@ function PillarCell({ label, value }: { label: string; value: Computed<Pillar> }
       ) : (
         <span
           className={cn(
-            "grid aspect-[1/2] w-full max-w-20 place-items-center rounded-sm border border-dashed bg-ink/30 px-1.5 text-center text-[11px] leading-snug",
+            "grid aspect-[1/2] w-full max-w-20 place-items-center rounded-sm border border-dashed bg-ink/30 px-1.5 text-center text-[11px] leading-snug break-keep",
             value.status === "unavailable" && value.reason === "TIME_UNKNOWN" ? "border-primary/50 text-gold-soft" : "border-border text-muted-foreground",
           )}
         >
@@ -109,7 +109,14 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
                   <Row label="세계시 (UTC)" value={fmtNaive(n.value.utcInstant)} />
                   {n.value.corrections && (
                     <>
-                      <Row label="경도 보정" value={fmtMinutes(n.value.corrections.longitudeMinutes)} note="입력 시각 → 지방평균시" />
+                      {n.value.corrections.daylightSavingMinutes > 0 && (
+                        <Row label="서머타임" value={fmtMinutes(-n.value.corrections.daylightSavingMinutes)} note="입력 시각 → 당시 표준시" />
+                      )}
+                      <Row
+                        label="경도 보정"
+                        value={fmtMinutes(n.value.corrections.longitudeMinutes + n.value.corrections.daylightSavingMinutes)}
+                        note={n.value.corrections.daylightSavingMinutes > 0 ? "당시 표준시 → 지방평균시" : "입력 시각 → 지방평균시"}
+                      />
                       <Row label="균시차" value={fmtMinutes(n.value.corrections.equationOfTimeMinutes)} note="지방평균시 → 진태양시" />
                     </>
                   )}

@@ -33,6 +33,23 @@ export function presentDayOffsetMinutes(timeZone: string, month: number, day: nu
   return ref.toZonedDateTime(timeZone).offsetNanoseconds / 60e9;
 }
 
+/**
+ * Minutes of daylight saving contained in the zone's offset at an instant (0 when none).
+ * Inferred from the surrounding IANA transitions: a DST period is a raised offset bounded by
+ * transitions less than a year apart, so permanent standard-time changes (e.g. Korea 1961) count as 0.
+ */
+export function daylightSavingMinutes(epochMs: number, timeZone: string): number {
+  const z = Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone);
+  const prev = z.getTimeZoneTransition("previous");
+  const next = z.getTimeZoneTransition("next");
+  if (!prev || !next || next.epochMilliseconds - prev.epochMilliseconds > 366 * 86_400_000) return 0;
+  const offset = z.offsetNanoseconds / 60e9;
+  const before = prev.subtract({ nanoseconds: 1 }).offsetNanoseconds / 60e9;
+  const after = next.offsetNanoseconds / 60e9;
+  const standard = Math.max(before, after);
+  return offset > standard ? offset - standard : 0;
+}
+
 /** The civil calendar date of a UTC instant at a place. */
 export function civilDateAt(epochMs: number, timeZone: string): CivilDate {
   const z = Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone);
