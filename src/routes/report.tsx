@@ -118,7 +118,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          계산 엔진 개발 단계입니다. 지금은 출생 시각 보정(음력 변환·당시 표준시·진태양시)까지 실제로 계산하며, 명식과 해석은 준비 중입니다.
+          계산 엔진 개발 단계입니다. 출생 시각 보정(음력 변환·당시 표준시·진태양시)과 사주 네 기둥까지 실제로 계산하며, 지장간·십성 등 세부 분석과 해석은 준비 중입니다.
         </p>
       </header>
 

@@ -143,7 +143,7 @@ export function calculateSajuChart(input: SajuInput, overrides?: PolicyOverrides
   const policy = resolvePolicy(overrides);
   const warnings: EngineWarning[] = [];
   const normalized = normalizeBirth(input, policy, warnings);
-  const pillars = calculatePillars(normalized, policy);
+  const pillars = calculatePillars(normalized, policy, input);
   const analysis = calculateAnalysis(pillars);
   const luck = calculateLuck();
 

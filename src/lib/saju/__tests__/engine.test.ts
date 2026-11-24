@@ -22,10 +22,9 @@ describe("engine safety rules", () => {
     expect(chart.tenGods.hour.status).toBe("unavailable");
   });
 
-  it("does not report any pillar or analysis as computed before it is implemented", () => {
+  it("does not report any analysis as computed before it is implemented", () => {
     const chart = calculateSajuChart(base);
     const all = [
-      ...Object.values(chart.pillars),
       ...Object.values(chart.hiddenStems),
       ...Object.values(chart.tenGods),
       chart.elements,
@@ -79,5 +78,4 @@ describe("birth normalisation", () => {
     expect(chart.normalized).toMatchObject({ status: "unavailable", reason: "NONEXISTENT_LOCAL_TIME" });
   });
 
-  it.todo("year/month/day/hour pillars — compare with KASI 일진 (e.g. 2025-01-29 = 무술일)");
 });

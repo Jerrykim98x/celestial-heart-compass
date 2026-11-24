@@ -3,7 +3,11 @@ import { AlertTriangle } from "lucide-react";
 import { placeName } from "@/lib/domain/format";
 import type { BirthInfo } from "@/lib/domain/types";
 import type { Computed, Pillar, PillarKey, SajuChart, UnavailableReason } from "@/lib/saju";
+import { BRANCHES } from "@/lib/saju/tables/branches";
+import { STEMS } from "@/lib/saju/tables/stems";
 import { cn } from "@/lib/utils";
+
+import { ELEMENT_META } from "./element-style";
 
 const PILLAR_ORDER: { key: PillarKey; label: string }[] = [
   { key: "hour", label: "시주" },
@@ -11,6 +15,8 @@ const PILLAR_ORDER: { key: PillarKey; label: string }[] = [
   { key: "month", label: "월주" },
   { key: "year", label: "연주" },
 ];
+
+const PILLAR_BASIS_ORDER: PillarKey[] = ["year", "month", "day", "hour"];
 
 const REASON_LABEL: Record<UnavailableReason, string> = {
   TIME_UNKNOWN: "출생시간 미상 — 산출하지 않음",
@@ -36,11 +42,7 @@ function PillarCell({ label, value }: { label: string; value: Computed<Pillar> }
     <div className="flex flex-col items-center gap-2">
       <span className="text-xs text-muted-foreground">{label}</span>
       {value.status === "computed" ? (
-        <span className="grid aspect-[1/2] w-full max-w-20 place-items-center rounded-sm border border-primary/40 bg-ink/50 font-serif text-3xl text-foreground">
-          {value.value.stem}
-          <br />
-          {value.value.branch}
-        </span>
+        <ComputedPillar pillar={value.value} />
       ) : (
         <span
           className={cn(
@@ -52,6 +54,26 @@ function PillarCell({ label, value }: { label: string; value: Computed<Pillar> }
         </span>
       )}
     </div>
+  );
+}
+
+function ComputedPillar({ pillar }: { pillar: Pillar }) {
+  const stem = STEMS.find((s) => s.char === pillar.stem)!;
+  const branch = BRANCHES.find((b) => b.char === pillar.branch)!;
+  const glyph = (char: string, ko: string, element: keyof typeof ELEMENT_META) => (
+    <span className={cn("flex flex-1 flex-col items-center justify-center gap-0.5", ELEMENT_META[element].text)}>
+      <span className="font-serif text-3xl leading-none">{char}</span>
+      <span className="text-[11px] text-muted-foreground">
+        {ko} · {ELEMENT_META[element].label}
+      </span>
+    </span>
+  );
+  return (
+    <span className="flex aspect-[1/2] w-full max-w-20 flex-col rounded-sm border border-primary/40 bg-ink/50 py-2">
+      {glyph(stem.char, stem.ko, stem.element)}
+      <span className="mx-3 h-px bg-border" />
+      {glyph(branch.char, branch.ko, branch.element)}
+    </span>
   );
 }
 
@@ -82,7 +104,7 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
           <p className="text-xs tracking-[0.3em] text-primary">사주 명식 · {info.name}</p>
           <h2 className="mt-2 text-xl font-semibold text-foreground sm:text-2xl">사주팔자 네 기둥</h2>
           <p className="mt-3 text-sm text-muted-foreground">
-            실제로 계산된 값만 표시합니다. 계산 엔진이 아직 산출하지 않은 기둥은 비워 둡니다.
+            절기 시각과 보정된 출생 시각으로 계산한 실제 명식입니다. 확정할 수 없는 기둥은 비워 두고 이유를 표시합니다.
           </p>
           <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-4">
             {PILLAR_ORDER.map((p) => (
@@ -166,6 +188,18 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
           ) : (
             <ul className="mt-3 space-y-2">
               {(n.status === "computed" ? n.basis : []).map((b) => (
+                <li key={b} className="text-xs leading-relaxed text-muted-foreground">
+                  {b}
+                </li>
+              ))}
+            </ul>
+          )}
+          {PILLAR_BASIS_ORDER.some((k) => chart.pillars[k].status === "computed") && (
+            <ul className="mt-4 space-y-2 border-t border-border pt-4">
+              {PILLAR_BASIS_ORDER.flatMap((k) => {
+                const p = chart.pillars[k];
+                return p.status === "computed" ? p.basis : [];
+              }).map((b) => (
                 <li key={b} className="text-xs leading-relaxed text-muted-foreground">
                   {b}
                 </li>

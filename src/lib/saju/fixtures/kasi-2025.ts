@@ -57,3 +57,6 @@ export const KASI_2025_LUNAR_MONTHS: {
   { month: 11, leap: false, days: 30, solar: [2025, 12, 20], iljin: "계해" },
   { month: 12, leap: false, days: 29, solar: [2026, 1, 19], iljin: "계사" },
 ];
+
+/** 세차(歲次) as printed on the KASI 달력자료 covers: 2024 갑진년, 2025 을사년. */
+export const KASI_SECHA: Record<number, string> = { 2024: "갑진", 2025: "을사" };
