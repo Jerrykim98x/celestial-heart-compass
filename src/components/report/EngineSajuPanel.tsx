@@ -89,6 +89,74 @@ function Row({ label, value, note }: { label: string; value: string; note?: stri
   );
 }
 
+const ROLE_ORDER = { 여기: 0, 중기: 1, 정기: 2 } as const;
+
+function AnalysisSection({ chart }: { chart: SajuChart }) {
+  const el = chart.elements;
+  const total = el.status === "computed" ? Object.values(el.value.counts).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <section className="panel rounded-sm p-6 sm:p-8">
+      <h3 className="text-lg font-semibold text-foreground">십성 · 지장간 · 오행 분포</h3>
+      <div className="mt-5 grid grid-cols-4 gap-2 sm:gap-4">
+        {PILLAR_ORDER.map(({ key, label }) => {
+          const tg = chart.tenGods[key];
+          const hs = chart.hiddenStems[key];
+          return (
+            <div key={key} className="flex flex-col items-center gap-2 text-center">
+              <span className="text-xs text-muted-foreground">{label}</span>
+              {tg.status === "computed" ? (
+                <span className="text-xs leading-relaxed text-gold-soft">
+                  천간 {tg.value.stem}
+                  <br />
+                  지지 {tg.value.branch}
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">십성 —</span>
+              )}
+              {hs.status === "computed" ? (
+                <ul className="space-y-0.5">
+                  {[...hs.value].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]).map((h) => {
+                    const s = STEMS.find((x) => x.char === h.stem)!;
+                    return (
+                      <li key={h.role} className={cn("text-[11px]", ELEMENT_META[s.element].text)}>
+                        <span className="font-serif text-sm">{h.stem}</span> {h.role} {h.days}일
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">지장간 —</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-6 border-t border-border pt-5">
+        {el.status === "computed" ? (
+          <>
+            <ul className="space-y-2.5">
+              {(Object.keys(el.value.counts) as (keyof typeof ELEMENT_META)[]).map((k) => (
+                <li key={k} className="grid grid-cols-[56px_1fr_24px] items-center gap-3">
+                  <span className={cn("font-serif text-sm", ELEMENT_META[k].text)}>
+                    {ELEMENT_META[k].hanja} {ELEMENT_META[k].label}
+                  </span>
+                  <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <span className={cn("block h-full rounded-full", ELEMENT_META[k].bg)} style={{ width: `${(el.value.counts[k] / (total || 1)) * 100}%` }} />
+                  </span>
+                  <span className="text-right text-xs text-muted-foreground">{el.value.counts[k]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">{el.basis[0]}{el.value.includesHour ? "" : " · 시주 제외"}</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">오행 분포: {el.status === "unavailable" ? (el.detail ?? REASON_LABEL[el.reason]) : "복수 후보"}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** Shows exactly what the engine computed for one person, and marks everything else as not computed. */
 export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuChart | null }) {
   if (!chart) {
@@ -156,10 +224,12 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
           )}
         </section>
 
+        <AnalysisSection chart={chart} />
+
         <section className="panel rounded-sm p-6 sm:p-8">
           <h3 className="text-lg font-semibold text-foreground">아직 계산하지 않는 항목</h3>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            지장간, 십성, 오행 분포, 합충형파해, 신강신약, 격국, 용희신, 대운, 세운은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
+            합충형파해, 신강신약, 격국, 용희신, 대운, 세운은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
           </p>
         </section>
       </div>

@@ -6,7 +6,7 @@
 
 export const ENGINE_NAME = "unmyeong-saju-core";
 /** Bump on any change that can alter a calculation result. */
-export const ENGINE_VERSION = "0.2.0";
+export const ENGINE_VERSION = "0.3.0";
 
 export interface SajuPolicy {
   policyVersion: string;
