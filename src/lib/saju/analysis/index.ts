@@ -4,6 +4,7 @@ import { BRANCHES } from "../tables/branches";
 import { HIDDEN_STEM_TABLES } from "../tables/hidden-stems";
 import { STEMS } from "../tables/stems";
 import type { Computed, FiveElement, HiddenStemEntry, Pillar, PillarKey, SajuChart, Stem, TenGod, YinYang } from "../types";
+import { calculateRelations } from "./relations";
 
 type Pillars = Record<PillarKey, Computed<Pillar>>;
 const KEYS: PillarKey[] = ["year", "month", "day", "hour"];
@@ -40,7 +41,7 @@ export function calculateHiddenStems(pillars: Pillars, policy: SajuPolicy): Saju
   return { year: one("year"), month: one("month"), day: one("day"), hour: one("hour") };
 }
 
-/** 십성·오행 분포. 합충형파해, 신강신약, 격국, 용희신 are next milestones. */
+/** 십성·오행 분포·합충형파해. Strength and interpretive judgements remain unavailable. */
 export function calculateAnalysis(pillars: Pillars) {
   const day = pillars.day;
   const tenGods = Object.fromEntries(
@@ -86,7 +87,7 @@ export function calculateAnalysis(pillars: Pillars) {
   return {
     tenGods,
     elements,
-    relations: notImplemented("합충형파해") as SajuChart["relations"],
+    relations: calculateRelations(pillars),
     strength: notImplemented("신강신약") as SajuChart["strength"],
     pattern: notImplemented("격국") as SajuChart["pattern"],
     usefulGod: notImplemented("용희신") as SajuChart["usefulGod"],

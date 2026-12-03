@@ -38,3 +38,4 @@ use the editor.
 - Input pages pass birth info to `/report` via `src/services/request-store.ts` (sessionStorage) until reports are persisted with ids.
 - `src/data/sample-report.ts` is fictional design-preview content: show it only on the labelled sample preview (no submitted request), never merged into a user's report. Unimplemented report tabs use `PreparingPanel`.
 - The site is dark-first with brand tokens in `src/styles.css`; there is no theme toggle.
+- Symbolic relations are computed in the pure analysis layer from versioned policy and reference tables; retain pillar positions and overlapping labels, never infer transformation or fortune from a table match.

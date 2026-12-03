@@ -16,6 +16,8 @@ export const Route = createFileRoute("/saju")({
       { name: "description", content: "출생정보를 입력하고 사주팔자, 자미두수, 서양 점성술로 나의 운명을 분석해 보세요." },
       { property: "og:title", content: "나의 사주 분석 — 운명서고" },
       { property: "og:description", content: "세 가지 운명의 언어로 읽는 나의 기질과 연애 성향." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SajuPage,

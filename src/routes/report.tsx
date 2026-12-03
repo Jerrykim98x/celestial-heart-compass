@@ -27,6 +27,8 @@ export const Route = createFileRoute("/report")({
       { name: "description", content: "종합 분석, 사주팔자, 자미두수, 서양 점성술, 연애 궁합, 미래의 관계 흐름을 한 권의 리포트로." },
       { property: "og:title", content: "운세 리포트 — 운명서고" },
       { property: "og:description", content: "세 가지 운명의 언어로 정리한 나와 인연의 통합 리포트." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ReportPage,
@@ -118,7 +120,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          계산 엔진 개발 단계입니다. 출생 시각 보정(음력 변환·당시 표준시·진태양시)과 사주 네 기둥까지 실제로 계산하며, 지장간·십성 등 세부 분석과 해석은 준비 중입니다.
+          출생 시각 보정·사주 네 기둥·지장간·십성·오행 분포·합충형파해는 실제 계산 결과입니다. 신강신약·격국·용희신과 종합 해석은 준비 중입니다.
         </p>
       </header>
 

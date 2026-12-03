@@ -25,7 +25,6 @@ describe("engine safety rules", () => {
   it("does not report any analysis as computed before it is implemented", () => {
     const chart = calculateSajuChart(base);
     const all = [
-      chart.relations,
       chart.strength,
       chart.pattern,
       chart.usefulGod,

@@ -6,7 +6,7 @@
 
 export const ENGINE_NAME = "unmyeong-saju-core";
 /** Bump on any change that can alter a calculation result. */
-export const ENGINE_VERSION = "0.3.0";
+export const ENGINE_VERSION = "0.4.0";
 
 export interface SajuPolicy {
   policyVersion: string;
@@ -28,6 +28,10 @@ export interface SajuPolicy {
   lunarStandard: "KASI";
   /** Id of the versioned 지장간 table in tables/hidden-stems.ts. */
   hiddenStemsTable: string;
+  /** Full triples only for 삼합/방합; pairwise and full 삼형, repeated 辰午酉亥 self punishment.
+   * All positions, overlapping labels retained, no 合化/strength/fortune judgement.
+   */
+  relations: "relations-v1";
   /** Birth time unknown: never invent an hour pillar. */
   timeUnknown: "omit-hour";
   termBoundary: {
@@ -48,6 +52,7 @@ export const DEFAULT_POLICY: Readonly<SajuPolicy> = Object.freeze({
   dayBoundary: "split-zishi",
   lunarStandard: "KASI",
   hiddenStemsTable: "kr-common-v1",
+  relations: "relations-v1",
   timeUnknown: "omit-hour",
   termBoundary: Object.freeze({ warnWithinMinutes: 30, whenTimeUnknown: "unavailable" }),
 }) as Readonly<SajuPolicy>;

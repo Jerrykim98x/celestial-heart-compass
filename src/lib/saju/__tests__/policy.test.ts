@@ -10,6 +10,7 @@ describe("calculation policy", () => {
     expect(DEFAULT_POLICY.lunarStandard).toBe("KASI");
     expect(DEFAULT_POLICY.timeUnknown).toBe("omit-hour");
     expect(DEFAULT_POLICY.hiddenStemsTable).toBe("kr-common-v1");
+    expect(DEFAULT_POLICY.relations).toBe("relations-v1");
   });
 
   it("merges overrides without mutating the defaults", () => {

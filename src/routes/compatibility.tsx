@@ -17,6 +17,8 @@ export const Route = createFileRoute("/compatibility")({
       { name: "description", content: "두 사람의 출생정보로 사주 궁합, 자미두수 부처궁, 점성술 시너스트리를 함께 분석합니다." },
       { property: "og:title", content: "연애 궁합 — 운명서고" },
       { property: "og:description", content: "연애, 결혼, 재회까지 — 세 가지 관점으로 읽는 두 사람의 인연." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CompatibilityPage,

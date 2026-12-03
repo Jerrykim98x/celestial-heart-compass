@@ -15,6 +15,8 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:title", content: "운명서고 — 세 가지 운명의 언어로 읽는 당신의 이야기" },
       { property: "og:description", content: "사주팔자, 자미두수, 서양 점성술로 읽는 나의 운세와 두 사람의 연애 궁합." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,

@@ -11,6 +11,8 @@ export const Route = createFileRoute("/mypage")({
       { name: "description", content: "저장한 출생정보와 지난 운세 리포트를 한곳에서 확인하세요." },
       { property: "og:title", content: "마이페이지 — 운명서고" },
       { property: "og:description", content: "나만의 운명 서고 — 저장된 프로필과 리포트 보관함." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: MyPage,

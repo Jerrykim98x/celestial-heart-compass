@@ -58,8 +58,9 @@ function PillarCell({ label, value }: { label: string; value: Computed<Pillar> }
 }
 
 function ComputedPillar({ pillar }: { pillar: Pillar }) {
-  const stem = STEMS.find((s) => s.char === pillar.stem)!;
-  const branch = BRANCHES.find((b) => b.char === pillar.branch)!;
+  const stem = STEMS.find((s) => s.char === pillar.stem);
+  const branch = BRANCHES.find((b) => b.char === pillar.branch);
+  if (!stem || !branch) return <span className="text-xs text-muted-foreground">명식 기호 확인 필요</span>;
   const glyph = (char: string, ko: string, element: keyof typeof ELEMENT_META) => (
     <span className={cn("flex flex-1 flex-col items-center justify-center gap-0.5", ELEMENT_META[element].text)}>
       <span className="font-serif text-3xl leading-none">{char}</span>
@@ -116,7 +117,8 @@ function AnalysisSection({ chart }: { chart: SajuChart }) {
               {hs.status === "computed" ? (
                 <ul className="space-y-0.5">
                   {[...hs.value].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]).map((h) => {
-                    const s = STEMS.find((x) => x.char === h.stem)!;
+                    const s = STEMS.find((x) => x.char === h.stem);
+                    if (!s) return null;
                     return (
                       <li key={h.role} className={cn("text-[11px]", ELEMENT_META[s.element].text)}>
                         <span className="font-serif text-sm">{h.stem}</span> {h.role} {h.days}일
@@ -226,10 +228,41 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
 
         <AnalysisSection chart={chart} />
 
+        <section className="panel rounded-sm p-6 sm:p-8" aria-labelledby={`relations-${info.name}`}>
+          <h3 id={`relations-${info.name}`} className="text-lg font-semibold text-foreground">합충형파해 · 원국 관계</h3>
+          {chart.relations.status === "computed" ? (
+            <>
+              {chart.relations.value.length > 0 ? (
+                <ul className="mt-4 divide-y divide-border">
+                  {chart.relations.value.map((r) => (
+                    <li key={`${r.type}-${r.members.join("-")}`} className="grid gap-2 py-4 sm:grid-cols-[64px_1fr]">
+                      <span className="text-sm font-semibold text-gold-soft">{r.type}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm text-foreground">
+                          {r.members.map((key) => {
+                            const p = chart.pillars[key];
+                            const label = PILLAR_ORDER.find((v) => v.key === key)?.label ?? key;
+                            return p.status === "computed" ? `${label} ${r.type === "천간합" ? p.value.stem : p.value.branch}` : label;
+                          }).join(" · ")}
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{r.note}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-4 text-sm text-muted-foreground">확정된 기둥에서 해당 배합이 발견되지 않았습니다.</p>}
+              <ul className="mt-4 space-y-2 border-t border-border pt-4">
+                {chart.relations.basis.map((b) => <li key={b} className="text-xs leading-relaxed text-muted-foreground">{b}</li>)}
+              </ul>
+              <p className="mt-3 text-xs leading-relaxed text-gold-soft">이 배합만으로 길흉, 성격, 관계의 결과를 단정하지 않습니다.</p>
+            </>
+          ) : <p className="mt-4 text-sm text-muted-foreground">{chart.relations.status === "unavailable" ? chart.relations.detail ?? REASON_LABEL[chart.relations.reason] : "복수 후보로 관계를 확정하지 못했습니다."}</p>}
+        </section>
+
         <section className="panel rounded-sm p-6 sm:p-8">
           <h3 className="text-lg font-semibold text-foreground">아직 계산하지 않는 항목</h3>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            합충형파해, 신강신약, 격국, 용희신, 대운, 세운은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
+            신강신약, 격국, 용희신, 대운, 세운은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
           </p>
         </section>
       </div>
