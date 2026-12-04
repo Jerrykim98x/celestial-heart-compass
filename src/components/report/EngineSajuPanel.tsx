@@ -259,10 +259,12 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
           ) : <p className="mt-4 text-sm text-muted-foreground">{chart.relations.status === "unavailable" ? chart.relations.detail ?? REASON_LABEL[chart.relations.reason] : "복수 후보로 관계를 확정하지 못했습니다."}</p>}
         </section>
 
+        <LuckSection chart={chart} />
+
         <section className="panel rounded-sm p-6 sm:p-8">
           <h3 className="text-lg font-semibold text-foreground">아직 계산하지 않는 항목</h3>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            신강신약, 격국, 용희신, 대운, 세운은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
+            신강신약, 격국, 용희신은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
           </p>
         </section>
       </div>
@@ -316,5 +318,64 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
         </div>
       </aside>
     </article>
+  );
+}
+
+const pillarText = (p: Pillar) => {
+  const s = STEMS.find((x) => x.char === p.stem)!;
+  const b = BRANCHES.find((x) => x.char === p.branch)!;
+  return { hanja: p.stem + p.branch, ko: s.ko + b.ko };
+};
+
+function LuckSection({ chart }: { chart: SajuChart }) {
+  const { daeun, seun } = chart;
+  const thisYear = new Date().getFullYear();
+  const years = seun.status === "computed" ? seun.value.filter((y) => y.year >= thisYear && y.year < thisYear + 10) : [];
+  return (
+    <section className="panel rounded-sm p-6 sm:p-8">
+      <h3 className="text-lg font-semibold text-foreground">대운 · 세운</h3>
+      {daeun.status === "computed" ? (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {daeun.value.direction} · 대운수 {daeun.value.periods[0]!.startAge}
+          </p>
+          <ol className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
+            {daeun.value.periods.map((p) => {
+              const t = pillarText(p.pillar);
+              return (
+                <li key={p.startAge} className="rounded-sm border border-border px-1 py-2 text-center">
+                  <p className="text-[11px] text-muted-foreground">{p.startAge}세</p>
+                  <p className="mt-1 font-serif text-lg text-foreground">{t.hanja}</p>
+                  <p className="text-[11px] text-gold-soft">{t.ko}</p>
+                </li>
+              );
+            })}
+          </ol>
+          <ul className="mt-4 space-y-2 border-t border-border pt-4">
+            {daeun.basis.map((b) => <li key={b} className="text-xs leading-relaxed text-muted-foreground">{b}</li>)}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">대운: {daeun.status === "unavailable" ? (daeun.detail ?? REASON_LABEL[daeun.reason]) : "복수 후보"}</p>
+      )}
+      {years.length > 0 && (
+        <>
+          <p className="mt-6 text-sm font-medium text-foreground">세운 ({thisYear}–{thisYear + 9}년, 각 해 입춘부터)</p>
+          <ol className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-10">
+            {years.map((y) => {
+              const t = pillarText(y.pillar);
+              return (
+                <li key={y.year} className="rounded-sm border border-border px-1 py-2 text-center">
+                  <p className="text-[11px] text-muted-foreground">{y.year}</p>
+                  <p className="mt-1 font-serif text-base text-foreground">{t.hanja}</p>
+                  <p className="text-[11px] text-gold-soft">{t.ko}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+      <p className="mt-4 text-xs leading-relaxed text-gold-soft">대운·세운의 간지만 계산합니다. 시기별 길흉 해석은 하지 않습니다.</p>
+    </section>
   );
 }

@@ -120,7 +120,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          출생 시각 보정·사주 네 기둥·지장간·십성·오행 분포·합충형파해는 실제 계산 결과입니다. 신강신약·격국·용희신과 종합 해석은 준비 중입니다.
+          출생 시각 보정·사주 네 기둥·지장간·십성·오행 분포·합충형파해·대운·세운은 실제 계산 결과입니다. 신강신약·격국·용희신과 종합 해석은 준비 중입니다.
         </p>
       </header>
 

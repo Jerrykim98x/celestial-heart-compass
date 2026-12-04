@@ -28,8 +28,6 @@ describe("engine safety rules", () => {
       chart.strength,
       chart.pattern,
       chart.usefulGod,
-      chart.daeun,
-      chart.seun,
     ];
     for (const v of all) expect(v.status).toBe("unavailable");
   });
