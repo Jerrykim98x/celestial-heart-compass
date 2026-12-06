@@ -1,4 +1,5 @@
 import type { SajuPolicy } from "./policy";
+import type { Judgement, StrengthResult, PatternResult, UsefulGodResult } from "./judgement/types";
 
 /* ---------- Input ---------- */
 

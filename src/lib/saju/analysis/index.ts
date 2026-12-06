@@ -5,27 +5,14 @@ import { HIDDEN_STEM_TABLES } from "../tables/hidden-stems";
 import { STEMS } from "../tables/stems";
 import type { Computed, FiveElement, HiddenStemEntry, Pillar, PillarKey, SajuChart, Stem, TenGod, YinYang } from "../types";
 import { calculateRelations } from "./relations";
+import { tenGodOf } from "./ten-god";
+export { tenGodOf } from "./ten-god";
 
 type Pillars = Record<PillarKey, Computed<Pillar>>;
 const KEYS: PillarKey[] = ["year", "month", "day", "hour"];
-const CYCLE: FiveElement[] = ["wood", "fire", "earth", "metal", "water"];
 
 const stemInfo = (s: Stem) => STEMS.find((x) => x.char === s)!;
 
-/** 십성 from the day master to another (element, yin/yang). 생극 order: 木→火→土→金→水. */
-export function tenGodOf(dayMaster: Stem, element: FiveElement, yinYang: YinYang): TenGod {
-  const dm = stemInfo(dayMaster);
-  const diff = (CYCLE.indexOf(element) - CYCLE.indexOf(dm.element) + 5) % 5;
-  const same = dm.yinYang === yinYang;
-  const pair: [TenGod, TenGod][] = [
-    ["비견", "겁재"], // same element
-    ["식신", "상관"], // I produce
-    ["편재", "정재"], // I control
-    ["편관", "정관"], // controls me
-    ["편인", "정인"], // produces me
-  ];
-  return pair[diff]![same ? 0 : 1];
-}
 
 /** 지장간 from the policy's versioned table. */
 export function calculateHiddenStems(pillars: Pillars, policy: SajuPolicy): SajuChart["hiddenStems"] {
@@ -88,8 +75,5 @@ export function calculateAnalysis(pillars: Pillars) {
     tenGods,
     elements,
     relations: calculateRelations(pillars),
-    strength: notImplemented("신강신약") as SajuChart["strength"],
-    pattern: notImplemented("격국") as SajuChart["pattern"],
-    usefulGod: notImplemented("용희신") as SajuChart["usefulGod"],
   };
 }
