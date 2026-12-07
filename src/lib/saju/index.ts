@@ -3,6 +3,7 @@ import { jeolBetween } from "./calendar/solar-terms";
 import { lunarToSolar } from "./calendar/lunar";
 import { computed, unavailable } from "./computed";
 import { calculateLuck } from "./luck";
+import { calculateJudgements } from "./judgement";
 import { calculatePillars } from "./pillars";
 import { ENGINE_NAME, ENGINE_VERSION, resolvePolicy, type PolicyOverrides, type SajuPolicy } from "./policy";
 import { civilDayRange, daylightSavingMinutes, formatNaive, presentDayOffsetMinutes, wallTimeToInstant } from "./time/normalize";
@@ -146,14 +147,17 @@ export function calculateSajuChart(input: SajuInput, overrides?: PolicyOverrides
   const pillars = calculatePillars(normalized, policy, input);
   const analysis = calculateAnalysis(pillars);
   const luck = calculateLuck(normalized, pillars, input.gender);
+  const hiddenStems = calculateHiddenStems(pillars, policy);
+  const judgements = calculateJudgements(pillars, hiddenStems, analysis.relations, normalized, policy);
 
   return {
     meta: { engine: ENGINE_NAME, engineVersion: ENGINE_VERSION, policy, warnings },
     input,
     normalized,
     pillars,
-    hiddenStems: calculateHiddenStems(pillars, policy),
+    hiddenStems,
     ...analysis,
     ...luck,
+    ...judgements,
   };
 }

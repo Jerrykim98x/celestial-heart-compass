@@ -8,6 +8,7 @@ import { STEMS } from "@/lib/saju/tables/stems";
 import { cn } from "@/lib/utils";
 
 import { ELEMENT_META } from "./element-style";
+import { JudgementSections } from "./JudgementSections";
 
 const PILLAR_ORDER: { key: PillarKey; label: string }[] = [
   { key: "hour", label: "시주" },
@@ -26,6 +27,7 @@ const REASON_LABEL: Record<UnavailableReason, string> = {
   NONEXISTENT_LOCAL_TIME: "존재하지 않는 시각",
   AMBIGUOUS_TERM_BOUNDARY: "절기 경계 — 출생시간 필요",
   DEPENDENCY_UNAVAILABLE: "선행 계산 불가",
+  REVIEW_REQUIRED: "검증 필요 — 판정 보류",
 };
 
 const SOLAR_TIME_LABEL = { "true-solar": "진태양시", "local-mean": "지방평균시", standard: "표준시" } as const;
@@ -261,12 +263,7 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
 
         <LuckSection chart={chart} />
 
-        <section className="panel rounded-sm p-6 sm:p-8">
-          <h3 className="text-lg font-semibold text-foreground">아직 계산하지 않는 항목</h3>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            신강신약, 격국, 용희신은 계산 엔진 개발 중입니다. 임의의 값이나 예시로 채우지 않습니다.
-          </p>
-        </section>
+        <JudgementSections chart={chart} />
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-28 lg:h-fit">
@@ -322,9 +319,9 @@ export function EngineSajuPanel({ info, chart }: { info: BirthInfo; chart: SajuC
 }
 
 const pillarText = (p: Pillar) => {
-  const s = STEMS.find((x) => x.char === p.stem)!;
-  const b = BRANCHES.find((x) => x.char === p.branch)!;
-  return { hanja: p.stem + p.branch, ko: s.ko + b.ko };
+  const s = STEMS.find((x) => x.char === p.stem);
+  const b = BRANCHES.find((x) => x.char === p.branch);
+  return { hanja: p.stem + p.branch, ko: (s?.ko ?? "") + (b?.ko ?? "") };
 };
 
 function LuckSection({ chart }: { chart: SajuChart }) {
@@ -337,7 +334,7 @@ function LuckSection({ chart }: { chart: SajuChart }) {
       {daeun.status === "computed" ? (
         <>
           <p className="mt-2 text-sm text-muted-foreground">
-            {daeun.value.direction} · 대운수 {daeun.value.periods[0]!.startAge}
+            {daeun.value.direction} · 대운수 {daeun.value.periods[0]?.startAge ?? "—"}
           </p>
           <ol className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
             {daeun.value.periods.map((p) => {

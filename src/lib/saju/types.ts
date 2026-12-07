@@ -49,7 +49,8 @@ export type UnavailableReason =
   | "INVALID_INPUT"
   | "NONEXISTENT_LOCAL_TIME"
   | "AMBIGUOUS_TERM_BOUNDARY"
-  | "DEPENDENCY_UNAVAILABLE";
+  | "DEPENDENCY_UNAVAILABLE"
+  | "REVIEW_REQUIRED";
 
 /**
  * Every derived value says whether it was really computed. Nothing is ever filled with sample data:
@@ -159,9 +160,9 @@ export interface SajuChart {
   tenGods: Record<PillarKey, Computed<{ stem: TenGod | "일원"; branch: TenGod }>>;
   elements: Computed<{ counts: Record<FiveElement, number>; includesHour: boolean }>;
   relations: Computed<Relation[]>;
-  strength: Computed<{ verdict: "신강" | "중화" | "신약"; score: number; factors: string[] }>;
-  pattern: Computed<{ name: string }>;
-  usefulGod: Computed<{ yong: FiveElement; hee: FiveElement[]; gi: FiveElement[]; method: string }>;
+  strength: Computed<Judgement<StrengthResult>>;
+  pattern: Computed<Judgement<PatternResult>>;
+  usefulGod: Computed<Judgement<UsefulGodResult>>;
   daeun: Computed<{ direction: "순행" | "역행"; periods: LuckPeriod[] }>;
   seun: Computed<{ year: number; pillar: Pillar }[]>;
 }

@@ -22,14 +22,15 @@ describe("engine safety rules", () => {
     expect(chart.tenGods.hour.status).toBe("unavailable");
   });
 
-  it("does not report any analysis as computed before it is implemented", () => {
+  it("does not report unverified final judgements as computed", () => {
     const chart = calculateSajuChart(base);
-    const all = [
-      chart.strength,
-      chart.pattern,
-      chart.usefulGod,
-    ];
-    for (const v of all) expect(v.status).toBe("unavailable");
+    expect(chart.strength.status).toBe("computed");
+    expect(chart.pattern.status).toBe("computed");
+    expect(chart.usefulGod.status).toBe("computed");
+    if (chart.strength.status !== "computed" || chart.pattern.status !== "computed" || chart.usefulGod.status !== "computed") throw new Error("Missing structural evidence");
+    for (const v of [chart.strength.value.result.verdict, chart.pattern.value.result.primary, chart.usefulGod.value.result.yong]) {
+      expect(v).toMatchObject({ status: "unavailable", reason: "REVIEW_REQUIRED" });
+    }
   });
 
   it("marks year and month undeterminable on a 입춘 day without birth time", () => {

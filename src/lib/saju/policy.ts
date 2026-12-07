@@ -6,7 +6,7 @@
 
 export const ENGINE_NAME = "unmyeong-saju-core";
 /** Bump on any change that can alter a calculation result. */
-export const ENGINE_VERSION = "0.5.0";
+export const ENGINE_VERSION = "0.6.0";
 
 export interface SajuPolicy {
   policyVersion: string;
@@ -32,6 +32,17 @@ export interface SajuPolicy {
    * All positions, overlapping labels retained, no 合化/strength/fortune judgement.
    */
   relations: "relations-v1";
+  /** Verified structural evidence only; no invented quantitative judgement rules. */
+  judgement: Readonly<{
+    version: "evidence-review-v1";
+    strength: "month-roots-exposure-relations";
+    pattern: "ziping-zhenquan";
+    usefulGod: "independent-four-theories";
+    johu: "qiongtong-baojian-partial";
+    siryeong: "review-required";
+    relationAction: "review-required";
+    final: "review-required";
+  }>;
   /** Birth time unknown: never invent an hour pillar. */
   timeUnknown: "omit-hour";
   termBoundary: {
@@ -47,17 +58,22 @@ export interface SajuPolicy {
 }
 
 export const DEFAULT_POLICY: Readonly<SajuPolicy> = Object.freeze({
-  policyVersion: "2026-11-20",
+  policyVersion: "2026-12-06",
   solarTime: "true-solar",
   dayBoundary: "split-zishi",
   lunarStandard: "KASI",
   hiddenStemsTable: "kr-common-v1",
   relations: "relations-v1",
+  judgement: Object.freeze({
+    version: "evidence-review-v1", strength: "month-roots-exposure-relations", pattern: "ziping-zhenquan",
+    usefulGod: "independent-four-theories", johu: "qiongtong-baojian-partial",
+    siryeong: "review-required", relationAction: "review-required", final: "review-required",
+  }),
   timeUnknown: "omit-hour",
   termBoundary: Object.freeze({ warnWithinMinutes: 30, whenTimeUnknown: "unavailable" }),
 }) as Readonly<SajuPolicy>;
 
-export type PolicyOverrides = Partial<Omit<SajuPolicy, "termBoundary">> & {
+export type PolicyOverrides = Partial<Omit<SajuPolicy, "termBoundary" | "judgement">> & {
   termBoundary?: Partial<SajuPolicy["termBoundary"]>;
 };
 

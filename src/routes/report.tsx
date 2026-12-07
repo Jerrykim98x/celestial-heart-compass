@@ -120,7 +120,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          출생 시각 보정·사주 네 기둥·지장간·십성·오행 분포·합충형파해·대운·세운은 실제 계산 결과입니다. 신강신약·격국·용희신과 종합 해석은 준비 중입니다.
+          명식·지장간·십성·오행·합충형파해·대운·세운은 실제 계산 결과입니다. 심화 분석은 확인된 근거와 검토 후보를 표시하며, 검증이 부족한 신강신약·격국·용신의 최종 판정은 보류합니다.
         </p>
       </header>
 
