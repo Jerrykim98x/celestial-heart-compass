@@ -11,10 +11,10 @@ function isSupportTenGod(tenGod: TenGod): boolean {
 }
 
 function classifyFiveLevel(score: number): StrengthLevel {
-  if (score >= 80) return "태강";
-  if (score >= 58) return "신강";
+  if (score >= 82) return "태강";
+  if (score >= 56) return "신강";
   if (score >= 43) return "중화";
-  if (score >= 20) return "신약";
+  if (score >= 22) return "신약";
   return "태약";
 }
 
@@ -32,29 +32,34 @@ function scoreStrengthPoints(
   const reasons: string[] = [];
   const hasHour = inp.pillars.some((p) => p.key === "hour");
 
-  // 1. 득령 (월지 본기 40점 만점)
+  // 1. 득령 (월지 본기 35점 만점 — 실령이어도 월지 인성·지장간 뿌리가 있으면 일부 반영)
   let score = 0;
   let maxPossible = 100;
   const monthMainElement = stemEl(inp.month.mainStem);
+  const monthHiddenSupport = inp.month.hidden.some((h) => isSupportTenGod(tenGodOfHidden(inp, h.stem)));
+
   if (monthMainElement === dayElement) {
-    score += 40;
-    reasons.push(`득령: 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}(${EL_KO[monthMainElement]})이 일간과 같은 오행(+40점)`);
+    score += 35;
+    reasons.push(`득령: 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}(${EL_KO[monthMainElement]})가 일간과 같은 오행(+35점)`);
   } else if (inp.month.mainGroup === "인성") {
-    score += 34;
-    reasons.push(`득령(인성): 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}이 일간을 생조(+34점)`);
+    score += 30;
+    reasons.push(`득령(인성): 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}이 일간을 생조(+30점)`);
+  } else if (monthHiddenSupport) {
+    score += 8;
+    reasons.push(`월지 ${inp.month.branch} 본기는 비생조이나 지장간 생조 기운 반영(+8점)`);
   } else {
     reasons.push(`실령: 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}(${inp.month.mainGroup}) 비생조(0점)`);
   }
 
-  // 2. 득지 (일지 15 · 연지 10 · 시지 10)
+  // 2. 득지 (일지 20 · 연지 12 · 시지 13 = 45점)
   const branchCap: Record<PillarKey, number> = {
-    day: 15,
-    year: 10,
+    day: 20,
+    year: 12,
     month: 0,
-    hour: hasHour ? 10 : 0,
+    hour: hasHour ? 13 : 0,
   };
   if (!hasHour) {
-    maxPossible -= 10;
+    maxPossible -= 13;
   }
 
   for (const key of ["day", "year", "hour"] as const) {
@@ -70,20 +75,20 @@ function scoreStrengthPoints(
       continue;
     }
 
-    const pts = hasMainRoot ? cap : Math.round(cap * 0.4 * 10) / 10;
+    const pts = hasMainRoot ? cap : Math.round(cap * 0.65 * 10) / 10;
     score += pts;
     reasons.push(`${KEY_KO[key]}지 통근(${hasMainRoot ? "본기근" : "잔기근"}): +${pts}점`);
   }
 
-  // 3. 득세 (월간 10 · 시간 10 · 연간 5)
+  // 3. 득세 (월간 8 · 시간 7 · 연간 5 = 20점)
   const stemCap: Record<PillarKey, number> = {
-    month: 10,
-    hour: hasHour ? 10 : 0,
+    month: 8,
+    hour: hasHour ? 7 : 0,
     year: 5,
     day: 0,
   };
   if (!hasHour) {
-    maxPossible -= 10;
+    maxPossible -= 7;
   }
 
   const visibleSupports = groups.filter(
@@ -92,7 +97,7 @@ function scoreStrengthPoints(
   for (const g of visibleSupports) {
     const cap = stemCap[g.key] ?? 0;
     if (!cap) continue;
-    const factor = g.group === "비겁" ? 1 : 0.85;
+    const factor = g.group === "비겁" ? 1 : 0.9;
     const pts = Math.round(cap * factor * 10) / 10;
     score += pts;
     reasons.push(`${KEY_KO[g.key]}간 ${g.stem}(${g.tenGod}) 생조: +${pts}점`);
@@ -100,6 +105,11 @@ function scoreStrengthPoints(
 
   const roundedScore = Math.round(score * 10) / 10;
   return { score: roundedScore, maxPossible, hasHour, reasons };
+}
+
+function tenGodOfHidden(inp: JudgementInput, stem: string): TenGod {
+  const found = inp.groups?.find((g) => g.stem === stem);
+  return found ? found.tenGod : "정인";
 }
 
 export function analyzeStrength(inp: JudgementInput): Judgement<StrengthResult> {
