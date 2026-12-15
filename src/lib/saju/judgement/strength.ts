@@ -32,15 +32,19 @@ function scoreStrengthPoints(
   const reasons: string[] = [];
   const hasHour = inp.pillars.some((p) => p.key === "hour");
 
-  // 1. 득령 (월지 본기 35점 만점 — 실령이어도 월지 인성·지장간 뿌리가 있으면 일부 반영)
+  // 1. 득령 (월지 본기 35점 만점 — 실령이어도 월지 지장간 생조 기운이 있으면 일부 반영)
   let score = 0;
   let maxPossible = 100;
   const monthMainElement = stemEl(inp.month.mainStem);
-  const monthHiddenSupport = inp.month.hidden.some((h) => isSupportTenGod(tenGodOfHidden(inp, h.stem)));
+  const monthHiddenSupport = groups.some(
+    (g) => g.key === "month" && g.layer === "지장간" && isSupportTenGod(g.tenGod),
+  );
 
   if (monthMainElement === dayElement) {
     score += 35;
-    reasons.push(`득령: 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}(${EL_KO[monthMainElement]})가 일간과 같은 오행(+35점)`);
+    reasons.push(
+      `득령: 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}(${EL_KO[monthMainElement]})가 일간과 같은 오행(+35점)`,
+    );
   } else if (inp.month.mainGroup === "인성") {
     score += 30;
     reasons.push(`득령(인성): 월지 ${inp.month.branch} 본기 ${inp.month.mainStem}이 일간을 생조(+30점)`);
@@ -105,11 +109,6 @@ function scoreStrengthPoints(
 
   const roundedScore = Math.round(score * 10) / 10;
   return { score: roundedScore, maxPossible, hasHour, reasons };
-}
-
-function tenGodOfHidden(inp: JudgementInput, stem: string): TenGod {
-  const found = inp.groups?.find((g) => g.stem === stem);
-  return found ? found.tenGod : "정인";
 }
 
 export function analyzeStrength(inp: JudgementInput): Judgement<StrengthResult> {
