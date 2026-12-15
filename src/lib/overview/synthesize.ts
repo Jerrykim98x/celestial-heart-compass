@@ -4,6 +4,7 @@ import type { AstrologyAnalysisResult } from "@/lib/astrology/types";
 import type { FiveElement, SajuChart } from "@/lib/saju";
 import type { SajuCompatibilityResult } from "@/lib/saju/compatibility";
 import type { SajuFlowResult } from "@/lib/saju/flow";
+import type { ReunionAnalysisResult } from "@/lib/saju/reunion";
 import type { ZiweiAnalysisResult } from "@/lib/ziwei/types";
 
 const SAJU_EL_KO: Record<FiveElement, string> = {
@@ -606,15 +607,264 @@ function buildCoupleOverview(
   };
 }
 
+function buildReunionOverview(
+  first: SynthesisSubjectInput,
+  second: SynthesisSubjectInput,
+  compatibility: SajuCompatibilityResult | null,
+  flow: SajuFlowResult | null,
+  reunion: ReunionAnalysisResult | null,
+): OverviewSynthesisResult {
+  const sdA = digestSaju(first.saju);
+  const sdB = digestSaju(second.saju);
+  const topWin = reunion?.topGoldenWindows[0];
+
+  const keywords: string[] = [];
+  if (reunion) {
+    keywords.push(`재회 지수 ${reunion.reunionScore}점`, `현재 ${reunion.contactStatusLabel}`);
+    if (topWin) keywords.push(`골든타임 ${topWin.label}`);
+  }
+  if (sdA && sdB) keywords.push(`${sdA.dayPillar} × ${sdB.dayPillar}`);
+  if (compatibility) keywords.push(`원국 궁합 ${compatibility.score}점`);
+
+  const snapshots: SystemSnapshotCard[] = [
+    {
+      system: "사주팔자",
+      hanja: "四柱",
+      badge: reunion ? `재회 ${reunion.reunionScore}점 · 잠재력 ${reunion.bondPotentialScore}점` : "재회 분석",
+      title: sdA && sdB ? `${sdA.dayPillar}일주 × ${sdB.dayPillar}일주` : "사주 재회 교차",
+      body: reunion?.summary ?? "두 사람의 원국 결속력과 향후 월운·세운 흐름을 종합했습니다.",
+    },
+    {
+      system: "자미두수",
+      hanja: "紫微",
+      badge: reunion?.ziweiIncluded ? "부처궁 쌍방 교차 반영" : "출생시간 미상 포함",
+      title:
+        first.ziwei && second.ziwei
+          ? `${first.ziwei.mingGongBranch}궁 × ${second.ziwei.mingGongBranch}궁 명궁`
+          : "명반 비교 생략",
+      body:
+        first.ziwei && second.ziwei
+          ? "두 사람의 부처궁과 복덕궁 성요를 교차해 이별 후 정서적 미련과 재결합 시 심리 온도를 살폈습니다."
+          : "출생시간 미상이 포함되어 자미두수 쌍방 비교는 추측 없이 생략했습니다.",
+    },
+    {
+      system: "서양 점성술",
+      hanja: "星",
+      badge:
+        first.astrology && second.astrology
+          ? `${first.astrology.moonSign} × ${second.astrology.moonSign}`
+          : "정서 리듬 비교",
+      title:
+        first.astrology && second.astrology
+          ? `${ELEMENT_KO[first.astrology.dominantElement]} × ${ELEMENT_KO[second.astrology.dominantElement]}`
+          : "원소 조합",
+      body:
+        first.astrology && second.astrology
+          ? `두 사람의 달 별자리와 금성 배치를 통해 이별 후 상대방이 감정을 정리하고 다시 마음을 여는 방식을 분석했습니다.`
+          : "천궁도 확정치를 바탕으로 두 사람의 정서적 회복 속도를 살펴봅니다.",
+    },
+  ];
+
+  const sections: RichOverviewSection[] = [
+    {
+      category: "재회 · 총평",
+      heading: "두 사람 사이에 남아 있는 인연의 힘과 재회 가능성",
+      oneLiner: reunion
+        ? `명리·점성 잠재력 ${reunion.bondPotentialScore}점에 현재 '${reunion.contactStatusLabel}' 상태를 반영한 종합 재회 지수는 ${reunion.reunionScore}점(${reunion.grade})입니다.`
+        : "두 사람의 원국 결속력과 향후 운의 흐름을 기준으로 재회 가능성을 진단합니다.",
+      body: [
+        reunion?.summary ??
+          `${first.info.name}님과 ${second.info.name}님의 인연은 단순한 호감을 넘어 생활과 정서 깊숙이 연결된 구조입니다.`,
+        sdA && sdB
+          ? `사주상 ${first.info.name}님(${sdA.dayPillar}일주)과 ${second.info.name}님(${sdB.dayPillar}일주)은 각자 부족한 오행 균형과 심리적 안정감을 서로에게서 느꼈던 만큼, 헤어진 뒤에도 쉽게 지워지지 않는 정서적 잔향이 남습니다.`
+          : "서로의 빈자리가 일상 속에서 불현듯 떠오르는 구조이므로, 감정 정리 기간 이후 재평가 여지가 생깁니다.",
+      ].join(" "),
+      checkpoints: [
+        reunion ? `재회 종합 판정: ${reunion.reunionScore}점 (${reunion.grade})` : "재회 종합 판정: 인연 결속력 기반 진단",
+        reunion?.highlights[0] ?? "핵심 동력: 원국 일주 및 오행 보완에 따른 깊은 정서적 연결감",
+        reunion?.cautions[0] ?? "주의 지점: 성급한 감정 확인보다 냉각기와 타이밍 조율이 우선",
+      ],
+      advice: reunion?.contactGuidance ?? "조급함을 내려놓고 두 사람 사이의 감정 온도가 안정되는 시점을 기다려 움직이세요.",
+    },
+    {
+      category: "상대방 · 심리",
+      heading: "이별 이후 상대방의 내면 온도와 미련 방식",
+      oneLiner: `${second.info.name}님은 겉으로는 단호하거나 담담해 보여도, 혼자 있는 시간에 지난 기억을 되짚는 성향이 있습니다.`,
+      body: [
+        sdB
+          ? `${second.info.name}님은 ${sdB.dayPillar}일주의 ${sdB.strengthText} 기질을 바탕으로 감정 기복을 겉으로 쉽게 드러내기보다 스스로 정리하려는 방어기제가 먼저 작동합니다.`
+          : `${second.info.name}님은 이별 직후 감정적 부담을 피하기 위해 일단 거리를 두고 마음을 추스르는 방식을 택합니다.`,
+        second.astrology
+          ? `점성술상 달 별자리(${second.astrology.moonSign})의 정서 패턴을 보면, 상대가 먼저 감정적으로 매달리거나 압박할수록 방어벽이 높아지는 반면, 시간이 지나 긴장이 풀렸을 때 좋았던 기억이 서서히 떠오르는 편입니다.`
+          : "상대의 자존심과 감정을 존중하며 여유를 줄수록 오히려 경계심이 풀리고 대화를 받아들일 여지가 생깁니다.",
+      ].join(" "),
+      checkpoints: [
+        `상대 성향: ${sdB ? `${sdB.strengthText} · ${sdB.patternText}` : "자존심과 신중함을 중시하는 내면 구조"}`,
+        "방어기제: 이별 직후에는 감정 피로를 피하려 차갑게 선을 긋거나 침묵으로 자신을 보호함",
+        "마음이 열리는 조건: 다그침 없는 담백한 태도와 변한 모습을 행동으로 보여줄 때",
+      ],
+      advice: "상대의 침묵이나 차가운 반응을 곧장 완전한 무관심으로 단정 짓지 말고, 감정을 소화할 시간을 충분히 허락해 주세요.",
+    },
+    {
+      category: "이별 · 원인",
+      heading: "이별을 앞당긴 핵심 구조와 시기적 변수",
+      oneLiner: reunion?.breakupDiagnosis.headline ?? "서로의 표현 방식과 감정 속도 차이가 누적되며 오해가 커졌습니다.",
+      body: [
+        reunion?.breakupDiagnosis.detail ??
+          "이별 당시 두 사람은 서로를 향한 마음이 완전히 식어서라기보다, 반복되는 소통 피로와 기대치의 어긋남을 견디기 어려워졌을 가능성이 높습니다.",
+        compatibility?.cautions[0]
+          ? `특히 두 사람 원국에서 조율이 필요한 '${compatibility.cautions[0]}' 요소가 스트레스 상황에서 예민하게 반응하며 관계의 균열을 키웠을 수 있습니다.`
+          : "사소한 서운함이 제때 풀리지 않고 쌓이면서 결국 감정적 소진으로 이어진 패턴을 점검해야 합니다.",
+      ].join(" "),
+      checkpoints: [
+        reunion?.breakupDiagnosis.provided
+          ? `이별 시점 진단: ${reunion.breakupDiagnosis.yearMonthLabel} (${reunion.breakupDiagnosis.pillarLabel})`
+          : "이별 시점 진단: 원국 관계 패턴 중심 분석",
+        "갈등 방아쇠: 각자 배려한다고 생각한 방식이 상대에게는 서운함이나 압박으로 전달된 지점",
+        "핵심 과제: 누가 더 잘못했는지 따지기보다, 반복된 갈등 회로를 끊을 구체적 변화 설정",
+      ],
+      advice: "재회를 원한다면 '다시 잘해보자'는 약속보다, 과거에 상대를 가장 힘들게 했던 지점 한 가지를 명확히 짚고 바꿀 준비를 하세요.",
+    },
+    {
+      category: "시기 · 골든타임",
+      heading: "향후 1년·3년 재접촉 유력 시기와 주의 구간",
+      oneLiner: topWin
+        ? `향후 12개월 중 가장 강한 재접촉 골든타임은 ${topWin.label}(${topWin.monthPillar}, ${topWin.score}점)입니다.`
+        : "운세 흐름이 부드러워지는 상승 월운에 맞춰 단계적으로 거리를 좁히는 전략이 유리합니다.",
+      body: [
+        reunion
+          ? `향후 12개월 월운을 스캔한 결과 ${reunion.topGoldenWindows
+              .map((w) => `${w.label}(${w.monthPillar})`)
+              .join(", ")} 구간에 양측 배우자궁 합동과 용신 지원 기운이 집중됩니다.`
+          : "양측 배우자궁이 합으로 열리는 시기에 자연스러운 연락이나 재회 계기가 만들어질 가능성이 높습니다.",
+        reunion?.cautionWindows.length
+          ? `반면 ${reunion.cautionWindows.map((w) => w.label).join(", ")}처럼 충·형 기운이 스치는 달에는 감정 오해가 커지기 쉬우므로 무리한 결판이나 감정적 연락을 피하는 것이 안전합니다.`
+          : "상승 월운 전까지는 조급하게 결과를 내려 하지 말고 컨디션과 일상을 단단히 다져두는 것이 유리합니다.",
+      ].join(" "),
+      checkpoints: [
+        topWin ? `최우선 골든타임: ${topWin.label} (${topWin.monthPillar}) — ${topWin.reasons[0]}` : "최우선 타이밍: 배우자궁 합동 월운",
+        reunion?.yearlyOutlook[0]
+          ? `3년 장기 흐름: ${reunion.yearlyOutlook.map((y) => `${y.year}년(${y.score}점)`).join(" → ")}`
+          : "중장기 흐름: 향후 3년 세운 리듬에 맞춘 단계적 회복",
+        "타이밍 원칙: 주의 구간에는 침묵·회복에 집중하고, 골든타임에 가볍고 밝은 톤으로 접점 만들기",
+      ],
+      advice: topWin
+        ? `${topWin.label} 전후를 목표로 감정 정리와 자기 관리 루틴을 완성해 두면, 재접촉 시 훨씬 매력적이고 안정된 인상을 줄 수 있습니다.`
+        : "좋은 타이밍이 왔을 때 바로 다가갈 수 있도록 지금부터 내 일상의 균형을 먼저 회복해 두세요.",
+    },
+    {
+      category: "연락 · 전략",
+      heading: `현재 '${reunion?.contactStatusLabel ?? "관계"}' 상태 맞춤 연락·재접촉 실전법`,
+      oneLiner: reunion?.contactStrategyHeadline ?? "상대에게 부담을 주지 않는 담백한 온도 유지가 재접촉의 핵심입니다.",
+      body: [
+        reunion?.contactGuidance ??
+          "재접촉의 성패는 얼마나 길고 절절한 메시지를 보내느냐가 아니라, 상대가 답장할 때 심리적 압박을 느끼지 않도록 얼마나 가볍고 성숙하게 문을 여느냐에 달려 있습니다.",
+        "장문의 사과문이나 '나를 아직 생각하느냐' 같은 확인성 질문은 상대의 방어기제를 즉시 자극합니다. 안부를 물을 때는 공통 관심사나 가벼운 일상 소재로 짧게 건네고, 답장 속도와 톤에 맞춰 한 박자 여유 있게 대화 온도를 높여가세요.",
+      ].join(" "),
+      checkpoints: [
+        `현재 상태 기준: ${reunion?.contactStatusLabel ?? "현재 관계"} 단계에 맞는 거리 조절 필수`,
+        "피해야 할 행동: 새벽 감정적 장문 연락, SNS 간접 저격, 지인을 통한 떠보기 및 우회 접촉",
+        "통하는 접근법: 담백하고 짧은 안부 → 상대 반응 온도 확인 → 부담 없는 짧은 만남 제안 순",
+      ],
+      advice: "연락을 보내기 전 '이 메시지를 받았을 때 상대가 편하게 답장할 수 있을까?'를 한 번만 점검하고 전송하세요.",
+    },
+    {
+      category: "재회 · 유지법",
+      heading: "다시 만났을 때 같은 이별을 막는 관계 규칙",
+      oneLiner: "재회는 끝이 아니라 '새로운 연애의 시작'으로 접근할 때 비로소 오래 이어집니다.",
+      body: [
+        "다시 만나게 되었을 때 가장 흔한 실패 원인은 과거의 서운함이나 이별 과정을 반복해서 들추거나, 예전 관계의 습관으로 곧장 돌아가는 것입니다.",
+        "두 사람의 원국 구조상 서로의 자존심과 개인 영역을 존중해 주면서도, 서운함이 쌓이기 전에 짧고 솔직하게 감정을 공유하는 새로운 대화 약속을 세워 두면 이전보다 훨씬 단단한 동반자 관계로 발전할 수 있습니다.",
+      ].join(" "),
+      checkpoints: [
+        "금기 규칙: 재회 후 다툴 때 '그래서 예전에도 헤어졌잖아'처럼 과거 이별을 무기로 꺼내지 않기",
+        "소통 합의: 감정이 올라올 때 15분 휴식 후 대화하는 쿨다운 규칙 미리 정해두기",
+        "장기 비전: 단순한 감정 회복을 넘어 함께 성장하는 일상 루틴과 공동 목표 만들기",
+      ],
+      advice: "재회에 성공한다면 첫 한 달 동안은 과거 문제를 캐묻기보다, 함께 웃고 편안한 새 기억을 쌓는 데 에너지를 집중하세요.",
+    },
+  ];
+
+  const evidence: AnalysisEvidence[] = [
+    ...(reunion
+      ? [
+          {
+            label: "종합 재회 지수",
+            value: `${reunion.reunionScore}점 / 100점`,
+            note: `잠재력 ${reunion.bondPotentialScore}점 · 현재 ${reunion.contactStatusLabel}(${
+              reunion.contactAdjustment >= 0 ? `+${reunion.contactAdjustment}` : reunion.contactAdjustment
+            }점)`,
+          },
+          {
+            label: "최우선 재접촉 골든타임",
+            value: topWin ? `${topWin.label} (${topWin.monthPillar})` : "월운 흐름 참고",
+            note: topWin?.reasons[0],
+          },
+        ]
+      : []),
+    ...(reunion?.breakupDiagnosis.provided
+      ? [
+          {
+            label: "이별 시점 운세 진단",
+            value: `${reunion.breakupDiagnosis.yearMonthLabel} (${reunion.breakupDiagnosis.pillarLabel ?? ""})`,
+            note: reunion.breakupDiagnosis.headline,
+          },
+        ]
+      : []),
+    ...(sdA && sdB
+      ? [
+          {
+            label: "양측 일주 · 용신",
+            value: `${sdA.dayPillar}(${sdA.yongText}) × ${sdB.dayPillar}(${sdB.yongText})`,
+            note: `${sdA.strengthText} / ${sdB.strengthText}`,
+          },
+        ]
+      : []),
+    ...(first.astrology && second.astrology
+      ? [
+          {
+            label: "정서 별자리 조합",
+            value: `달 ${first.astrology.moonSign} × ${second.astrology.moonSign}`,
+            note: `태양 ${first.astrology.sunSign} × ${second.astrology.sunSign}`,
+          },
+        ]
+      : []),
+  ];
+
+  const title = reunion
+    ? `${first.info.name} × ${second.info.name} 재회 심층 리포트 — ${reunion.grade} (${reunion.reunionScore}점)`
+    : `${first.info.name} × ${second.info.name} 두 사람의 재회운 통합 리포트`;
+
+  const summary =
+    reunion?.summary ??
+    `${first.info.name}님과 ${second.info.name}님의 남은 인연 결속력, 이별 이후 상대의 내면 온도, 향후 12개월 재접촉 타이밍과 현실적인 재회 전략을 정리한 통합 풀이입니다.`;
+
+  return {
+    kind: "reunion",
+    sourceMode: "rule",
+    title,
+    summary,
+    keywords: [...new Set(keywords)].slice(0, 5),
+    snapshots,
+    sections,
+    details: sections.map((s) => ({ heading: s.heading, body: s.body })),
+    evidence,
+  };
+}
+
 export function synthesizeOverview(
   kind: ReportKind,
   subjects: SynthesisSubjectInput[],
   compatibility: SajuCompatibilityResult | null,
   flow: SajuFlowResult | null,
+  reunion: ReunionAnalysisResult | null = null,
 ): OverviewSynthesisResult | null {
   const first = subjects[0];
   if (!first) return null;
 
+  if (kind === "reunion" && subjects[1]) {
+    return buildReunionOverview(first, subjects[1], compatibility, flow, reunion);
+  }
   if (kind === "couple" && subjects[1]) {
     return buildCoupleOverview(first, subjects[1], compatibility, flow);
   }
