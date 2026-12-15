@@ -10,7 +10,7 @@ import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
 import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
 import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
-import { generateAiOverview } from "@/server/generate-ai-overview";
+import { generateAiOverview } from "@/functions/generate-ai-overview";
 
 /**
 - Integration seam for analysis. Only real engine output flows through here — never sample data.
