@@ -3,23 +3,24 @@ import type { AnalysisRequest, BirthInfo } from "@/lib/domain/types";
 import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
 import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
+import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
 
 /**
 - Integration seam for analysis. Only real engine output flows through here — never sample data.
-- Next steps plug in behind this interface: remaining saju calculations, then an AI layer that
-- reads the computed chart (it may not create or change pillars), then persistence.
+- Next steps plug in behind this interface: remaining astrology & AI interpretation layers.
  */
 export interface SubjectAnalysis {
   info: BirthInfo;
   /** null when the birth info could not be turned into engine input. */
   saju: SajuChart | null;
+  /** null when birth time is unknown or lunar conversion is unavailable. */
+  ziwei: ZiweiAnalysisResult | null;
 }
 
 export interface AnalysisResult {
   kind: AnalysisRequest["kind"];
   subjects: SubjectAnalysis[];
-  /** Not implemented: 자미두수, 서양 점성술, AI 해석. */
-  ziwei: null;
+  ziwei: ZiweiAnalysisResult | null;
   astrology: null;
   compatibility: SajuCompatibilityResult | null;
   flow: SajuFlowResult | null;
@@ -34,7 +35,9 @@ export const localSajuEngine: AnalysisEngine = {
   async analyze(request) {
     const subjects = request.subjects.map((info) => {
       const input = toSajuInput(info);
-      return { info, saju: input ? calculateSajuChart(input) : null };
+      const saju = input ? calculateSajuChart(input) : null;
+      const ziwei = calculateZiweiChart(info, saju);
+      return { info, saju, ziwei };
     });
 
     const first = subjects[0];
@@ -45,14 +48,14 @@ export const localSajuEngine: AnalysisEngine = {
         : null;
 
     const validSubjects = subjects.filter(
-      (s): s is { info: BirthInfo; saju: SajuChart } => s.saju !== null,
+      (s): s is { info: BirthInfo; saju: SajuChart; ziwei: ZiweiAnalysisResult | null } => s.saju !== null,
     );
     const flow = validSubjects.length > 0 ? calculateSajuFlow(request.kind, validSubjects) : null;
 
     return {
       kind: request.kind,
       subjects,
-      ziwei: null,
+      ziwei: first?.ziwei ?? null,
       astrology: null,
       compatibility,
       flow,
