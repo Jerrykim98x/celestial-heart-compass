@@ -1,11 +1,12 @@
 import { toSajuInput } from "@/lib/domain/to-saju-input";
 import type { AnalysisRequest, BirthInfo } from "@/lib/domain/types";
 import { calculateSajuChart, type SajuChart } from "@/lib/saju";
+import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
 
 /**
- * Integration seam for analysis. Only real engine output flows through here — never sample data.
- * Next steps plug in behind this interface: remaining saju calculations, then an AI layer that
- * reads the computed chart (it may not create or change pillars), then persistence.
+- Integration seam for analysis. Only real engine output flows through here — never sample data.
+- Next steps plug in behind this interface: remaining saju calculations, then an AI layer that
+- reads the computed chart (it may not create or change pillars), then persistence.
  */
 export interface SubjectAnalysis {
   info: BirthInfo;
@@ -16,10 +17,10 @@ export interface SubjectAnalysis {
 export interface AnalysisResult {
   kind: AnalysisRequest["kind"];
   subjects: SubjectAnalysis[];
-  /** Not implemented: 자미두수, 서양 점성술, 궁합, AI 해석. */
+  /** Not implemented: 자미두수, 서양 점성술, AI 해석. */
   ziwei: null;
   astrology: null;
-  compatibility: null;
+  compatibility: SajuCompatibilityResult | null;
   interpretation: null;
 }
 
@@ -33,7 +34,22 @@ export const localSajuEngine: AnalysisEngine = {
       const input = toSajuInput(info);
       return { info, saju: input ? calculateSajuChart(input) : null };
     });
-    return { kind: request.kind, subjects, ziwei: null, astrology: null, compatibility: null, interpretation: null };
+
+    const first = subjects[0];
+    const second = subjects[1];
+    const compatibility =
+      request.kind === "couple" && first?.saju && second?.saju
+        ? calculateSajuCompatibility({ info: first.info, saju: first.saju }, { info: second.info, saju: second.saju })
+        : null;
+
+    return {
+      kind: request.kind,
+      subjects,
+      ziwei: null,
+      astrology: null,
+      compatibility,
+      interpretation: null,
+    };
   },
 };
 
