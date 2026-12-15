@@ -1,20 +1,27 @@
 import type { OverviewSynthesisResult } from "@/lib/overview/synthesize";
 
 export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisResult }) {
+  const isAi = overview.sourceMode === "ai";
+
   return (
     <article className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <div className="space-y-6">
         <header className="panel frame-corners rounded-sm p-6 sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="hidden size-14 shrink-0 place-items-center border border-primary/50 font-serif text-xl text-primary sm:grid">
-              總
-            </span>
-            <div>
-              <p className="text-xs tracking-[0.3em] text-primary">종합 분석 · 四柱·紫微·星</p>
-              <h2 className="mt-2 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
-                {overview.title}
-              </h2>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-4">
+              <span className="hidden size-14 shrink-0 place-items-center border border-primary/50 font-serif text-xl text-primary sm:grid">
+                總
+              </span>
+              <div>
+                <p className="text-xs tracking-[0.3em] text-primary">종합 분석 · 四柱·紫微·星</p>
+                <h2 className="mt-2 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
+                  {overview.title}
+                </h2>
+              </div>
             </div>
+            <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] text-gold-soft">
+              {isAi ? "AI 심층 통합 해석" : "결정론적 규칙 통합"}
+            </span>
           </div>
 
           <p className="mt-6 border-l-2 border-primary/60 pl-4 text-sm leading-relaxed text-foreground/85 sm:text-base">
@@ -80,7 +87,9 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
           ))}
         </dl>
         <p className="mt-5 text-xs leading-relaxed text-muted-foreground/80">
-          사주팔자·자미두수·서양 점성술 계산 엔진이 도출한 실제 데이터만을 교차 정리한 결과입니다.
+          {isAi
+            ? `사주·자미두수·점성술 계산 엔진의 확정 결과만을 근거로 AI(${overview.aiModel ?? "Gemini"})가 정리한 해석입니다.`
+            : "사주팔자·자미두수·서양 점성술 계산 엔진이 도출한 실제 데이터만을 교차 정리한 결과입니다."}
         </p>
       </aside>
     </article>
