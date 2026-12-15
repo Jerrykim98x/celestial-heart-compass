@@ -11,6 +11,7 @@ import { EngineAstrologyPanel } from "@/components/report/EngineAstrologyPanel";
 import { EngineCompatibilityPanel } from "@/components/report/EngineCompatibilityPanel";
 import { EngineFlowPanel } from "@/components/report/EngineFlowPanel";
 import { EngineOverviewPanel } from "@/components/report/EngineOverviewPanel";
+import { EngineReunionPanel } from "@/components/report/EngineReunionPanel";
 import { EngineSajuPanel } from "@/components/report/EngineSajuPanel";
 import { EngineZiweiPanel } from "@/components/report/EngineZiweiPanel";
 import { FlowTimeline } from "@/components/report/FlowTimeline";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/report")({
   head: () => ({
     meta: [
       { title: "운세 리포트 — 운명서고" },
-      { name: "description", content: "종합 분석, 사주팔자, 자미두수, 서양 점성술, 연애 궁합, 미래의 관계 흐름을 한 권의 리포트로." },
+      { name: "description", content: "종합 분석, 사주팔자, 자미두수, 서양 점성술, 연애 궁합, 재회운, 미래의 관계 흐름을 한 권의 리포트로." },
       { property: "og:title", content: "운세 리포트 — 운명서고" },
       { property: "og:description", content: "세 가지 운명의 언어로 정리한 나와 인연의 통합 리포트." },
       { property: "og:type", content: "website" },
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/report")({
 
 const TABS: { id: AnalysisTabId; label: string; hanja: string }[] = [
   { id: "overview", label: "종합 분석", hanja: "總" },
+  { id: "reunion", label: "재회운", hanja: "再" },
   { id: "saju", label: "사주팔자", hanja: "四柱" },
   { id: "ziwei", label: "자미두수", hanja: "紫微" },
   { id: "astrology", label: "서양 점성술", hanja: "星" },
@@ -102,6 +104,9 @@ function ReportActions() {
           <RotateCcw /> 다른 사주 분석하기
         </Link>
       </Button>
+      <Button asChild variant="gilded" size="xl">
+        <Link to="/reunion">재회운 분석하기</Link>
+      </Button>
       <Button asChild variant="gold" size="xl">
         <Link to="/compatibility">새 궁합 알아보기</Link>
       </Button>
@@ -112,36 +117,60 @@ function ReportActions() {
 /* ---------- Real engine output ---------- */
 
 function EngineReport({ result }: { result: AnalysisResult }) {
-  const isCouple = result.kind === "couple";
+  const isReunion = result.kind === "reunion";
+  const isTwoPerson = result.kind === "couple" || isReunion;
   const names = result.subjects.map((s) => s.info.name).join(" × ");
   const subjectInfos = result.subjects.map((s) => s.info);
+
+  const reportHeadline = isReunion
+    ? `${names}의 재회 인연 기록`
+    : isTwoPerson
+      ? `${names}의 인연 기록`
+      : `${names}님의 운명 기록`;
 
   return (
     <div className="mx-auto max-w-6xl px-5">
       <header className="pb-10 pt-14 text-center md:pt-20">
-        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">Fortune Report</p>
+        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">
+          {isReunion ? "Reunion Report" : "Fortune Report"}
+        </p>
         <h1 className="mx-auto mt-4 max-w-3xl text-2xl font-semibold leading-snug text-foreground sm:text-4xl">
-          {isCouple ? `${names}의 인연 기록` : `${names}님의 운명 기록`}
+          {reportHeadline}
         </h1>
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·자미두수·서양 점성술·궁합·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
+          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·자미두수·서양 점성술·궁합·재회운·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
         </p>
       </header>
 
-      <div className={isCouple ? "mx-auto grid max-w-3xl gap-3 sm:grid-cols-2" : "mx-auto max-w-md"}>
+      <div className={isTwoPerson ? "mx-auto grid max-w-3xl gap-3 sm:grid-cols-2" : "mx-auto max-w-md"}>
         {result.subjects.map((s, i) => (
-          <SubjectCard key={i} info={s.info} role={isCouple ? (i === 0 ? "본인" : "상대방") : "분석 대상"} />
+          <SubjectCard key={i} info={s.info} role={isTwoPerson ? (i === 0 ? "본인" : "상대방") : "분석 대상"} />
         ))}
       </div>
 
-      <ReportTabs defaultTab={result.overview ? "overview" : isCouple ? "compatibility" : "saju"}>
+      <ReportTabs defaultTab={result.overview ? "overview" : isReunion ? "reunion" : isTwoPerson ? "compatibility" : "saju"}>
         <TabsContent value="overview" className="mt-8 animate-fade-up">
           {result.overview ? (
             <EngineOverviewPanel overview={result.overview} />
           ) : (
             <PreparingPanel hanja="總" title="종합 분석" description="출생정보를 확정하지 못해 종합 분석을 생성할 수 없습니다. 입력을 다시 확인해 주세요." />
+          )}
+        </TabsContent>
+        <TabsContent value="reunion" className="mt-8 animate-fade-up">
+          {isReunion && result.reunion ? (
+            <EngineReunionPanel reunion={result.reunion} subjects={subjectInfos} />
+          ) : (
+            <PreparingPanel
+              hanja="再"
+              title="재회운 분석"
+              description="재회운은 두 사람의 출생정보와 이별 시점·현재 연락 상태를 입력해야 정밀 진단할 수 있습니다."
+            >
+              <Button asChild variant="gilded">
+                <Link to="/reunion">재회운 입력하러 가기</Link>
+              </Button>
+            </PreparingPanel>
           )}
         </TabsContent>
         <TabsContent value="saju" className="mt-8 animate-fade-up space-y-10">
@@ -160,7 +189,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
           ))}
         </TabsContent>
         <TabsContent value="compatibility" className="mt-8 animate-fade-up">
-          {isCouple ? (
+          {isTwoPerson ? (
             result.compatibility ? (
               <EngineCompatibilityPanel compatibility={result.compatibility} subjects={subjectInfos} />
             ) : (
@@ -230,6 +259,17 @@ function SampleReport() {
             <AnalysisPanel section={s} visual={visuals[s.id]} />
           </TabsContent>
         ))}
+        <TabsContent value="reunion" className="mt-8 animate-fade-up">
+          <PreparingPanel
+            hanja="再"
+            title="재회운 분석"
+            description="두 사람의 출생정보와 이별 시점·현재 연락 상태를 입력하면 재회 지수와 향후 12개월 골든타임을 바로 확인할 수 있습니다."
+          >
+            <Button asChild variant="gilded">
+              <Link to="/reunion">재회운 분석하러 가기</Link>
+            </Button>
+          </PreparingPanel>
+        </TabsContent>
       </ReportTabs>
 
       <ReportActions />
