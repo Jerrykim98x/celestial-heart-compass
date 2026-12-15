@@ -1,15 +1,21 @@
 import { toSajuInput } from "@/lib/domain/to-saju-input";
 import type { AnalysisRequest, BirthInfo } from "@/lib/domain/types";
 import { calculateAstrologyChart, type AstrologyAnalysisResult } from "@/lib/astrology/engine";
-import { synthesizeOverview, type OverviewSynthesisResult } from "@/lib/overview/synthesize";
+import {
+  synthesizeOverview,
+  type OverviewSynthesisResult,
+  type SynthesisSubjectInput,
+} from "@/lib/overview/synthesize";
 import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
 import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
 import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
+import { generateAiOverview } from "@/server/generate-ai-overview";
 
 /**
 - Integration seam for analysis. Only real engine output flows through here — never sample data.
-- Deterministic synthesis runs by default; an optional AI prose layer can enrich `overview` later.
+- Runs deterministic calculation engines first, then enriches `overview` via server Gemini API
+- with automatic fallback to deterministic synthesis if quota or network limits occur.
  */
 export interface SubjectAnalysis {
   info: BirthInfo;
@@ -36,6 +42,99 @@ export interface AnalysisEngine {
   analyze(request: AnalysisRequest): Promise<AnalysisResult>;
 }
 
+function packSubjectFacts(s: SynthesisSubjectInput) {
+  return {
+    name: s.info.name,
+    gender: s.info.gender,
+    timeUnknown: s.info.timeUnknown,
+    saju: s.saju
+      ? {
+          pillars: {
+            year: s.saju.pillars.year.status === "computed" ? s.saju.pillars.year.value : null,
+            month: s.saju.pillars.month.status === "computed" ? s.saju.pillars.month.value : null,
+            day: s.saju.pillars.day.status === "computed" ? s.saju.pillars.day.value : null,
+            hour: s.saju.pillars.hour.status === "computed" ? s.saju.pillars.hour.value : null,
+          },
+          elements: s.saju.elements.status === "computed" ? s.saju.elements.value.counts : null,
+          strength:
+            s.saju.strength.status === "computed"
+              ? {
+                  verdict:
+                    s.saju.strength.value.result.verdict.status === "computed"
+                      ? s.saju.strength.value.result.verdict.value
+                      : "보류",
+                  scoreFinding: s.saju.strength.value.factors.find((f) => f.label === "신강신약 판정")?.finding,
+                }
+              : null,
+          pattern:
+            s.saju.pattern.status === "computed"
+              ? {
+                  primary:
+                    s.saju.pattern.value.result.primary.status === "computed"
+                      ? s.saju.pattern.value.result.primary.value
+                      : "보류",
+                  status: s.saju.pattern.value.result.status,
+                }
+              : null,
+          usefulGod:
+            s.saju.usefulGod.status === "computed"
+              ? {
+                  mode: s.saju.usefulGod.value.result.mode,
+                  yong:
+                    s.saju.usefulGod.value.result.yong.status === "computed"
+                      ? s.saju.usefulGod.value.result.yong.value
+                      : null,
+                  aux:
+                    s.saju.usefulGod.value.result.aux.status === "computed"
+                      ? s.saju.usefulGod.value.result.aux.value
+                      : [],
+                  hee:
+                    s.saju.usefulGod.value.result.hee.status === "computed"
+                      ? s.saju.usefulGod.value.result.hee.value
+                      : [],
+                  gi:
+                    s.saju.usefulGod.value.result.gi.status === "computed"
+                      ? s.saju.usefulGod.value.result.gi.value
+                      : [],
+                }
+              : null,
+        }
+      : null,
+    ziwei: s.ziwei
+      ? {
+          mingGongBranch: s.ziwei.mingGongBranch,
+          shenGongPalaceName: s.ziwei.shenGongPalaceName,
+          bureauName: s.ziwei.bureauName,
+          mingZhu: s.ziwei.mingZhu,
+          shenZhu: s.ziwei.shenZhu,
+          fourTransforms: s.ziwei.fourTransforms,
+          sanFangSiZheng: s.ziwei.sanFangSiZheng,
+          spousePalaceStars: s.ziwei.palaces.find((p) => p.name === "부처궁")?.stars ?? [],
+        }
+      : null,
+    astrology: s.astrology
+      ? {
+          sunSign: s.astrology.sunSign,
+          moonSign: s.astrology.moonSign,
+          ascendant: s.astrology.ascendant
+            ? `${s.astrology.ascendant.signKo} ${s.astrology.ascendant.degreeFormatted}`
+            : null,
+          midheaven: s.astrology.midheaven
+            ? `${s.astrology.midheaven.signKo} ${s.astrology.midheaven.degreeFormatted}`
+            : null,
+          dominantElement: s.astrology.dominantElement,
+          dominantModality: s.astrology.dominantModality,
+          placements: s.astrology.placements.map((p) => ({
+            body: p.body,
+            sign: p.sign,
+            house: p.house,
+          })),
+          topAspects: s.astrology.aspects.slice(0, 5).map((a) => a.interpretation),
+        }
+      : null,
+  };
+}
+
 export const localSajuEngine: AnalysisEngine = {
   async analyze(request) {
     const subjects = request.subjects.map((info) => {
@@ -57,7 +156,45 @@ export const localSajuEngine: AnalysisEngine = {
       (s): s is SubjectAnalysis & { saju: SajuChart } => s.saju !== null,
     );
     const flow = validSubjects.length > 0 ? calculateSajuFlow(request.kind, validSubjects) : null;
-    const overview = synthesizeOverview(request.kind, subjects, compatibility, flow);
+    const baseOverview = synthesizeOverview(request.kind, subjects, compatibility, flow);
+
+    let overview = baseOverview;
+    if (baseOverview) {
+      try {
+        overview = await generateAiOverview({
+          data: {
+            baseOverview,
+            facts: {
+              subjects: subjects.map(packSubjectFacts),
+              compatibility: compatibility
+                ? {
+                    score: compatibility.score,
+                    grade: compatibility.grade,
+                    dimensions: compatibility.dimensions,
+                    highlights: compatibility.highlights,
+                    cautions: compatibility.cautions,
+                  }
+                : null,
+              flow: flow
+                ? {
+                    headline: flow.headline,
+                    summary: flow.summary,
+                    toneCounts: flow.toneCounts,
+                    highlights: flow.highlights,
+                    cautions: flow.cautions,
+                    currentDaeuns: flow.daeunSummaries.map((d) => ({
+                      name: d.name,
+                      currentDaeun: d.currentDaeun,
+                    })),
+                  }
+                : null,
+            },
+          },
+        });
+      } catch {
+        overview = baseOverview;
+      }
+    }
 
     return {
       kind: request.kind,
