@@ -12,18 +12,10 @@ import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
 import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
 import { generateAiOverview } from "@/functions/generate-ai-overview";
 
-/**
-- Integration seam for analysis. Only real engine output flows through here — never sample data.
-- Runs deterministic calculation engines first, then enriches `overview` via server Gemini API
-- with automatic fallback to deterministic synthesis if quota or network limits occur.
- */
 export interface SubjectAnalysis {
   info: BirthInfo;
-  /** null when the birth info could not be turned into engine input. */
   saju: SajuChart | null;
-  /** null when birth time is unknown or lunar conversion is unavailable. */
   ziwei: ZiweiAnalysisResult | null;
-  /** null when birth date could not be parsed. */
   astrology: AstrologyAnalysisResult | null;
 }
 
@@ -109,7 +101,11 @@ function packSubjectFacts(s: SynthesisSubjectInput) {
           shenZhu: s.ziwei.shenZhu,
           fourTransforms: s.ziwei.fourTransforms,
           sanFangSiZheng: s.ziwei.sanFangSiZheng,
-          spousePalaceStars: s.ziwei.palaces.find((p) => p.name === "부처궁")?.stars ?? [],
+          palaces: s.ziwei.palaces.map((p) => ({
+            name: p.name,
+            ganZhi: p.palaceGanZhi,
+            stars: p.stars,
+          })),
         }
       : null,
     astrology: s.astrology
@@ -129,7 +125,7 @@ function packSubjectFacts(s: SynthesisSubjectInput) {
             sign: p.sign,
             house: p.house,
           })),
-          topAspects: s.astrology.aspects.slice(0, 5).map((a) => a.interpretation),
+          topAspects: s.astrology.aspects.slice(0, 12).map((a) => a.interpretation),
         }
       : null,
   };
