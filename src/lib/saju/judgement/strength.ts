@@ -1,11 +1,10 @@
 import type { EarthlyBranch, HeavenlyStem } from "../types";
-import {
-  computed,
-  unavailable,
-  type Judgement,
-  type MonthEvidence,
-  type StrengthLevel,
-  type StrengthResult,
+import { computed, unavailable } from "../computed";
+import type {
+  Judgement,
+  MonthEvidence,
+  StrengthLevel,
+  StrengthResult,
 } from "./types";
 import {
   envelope,
@@ -35,15 +34,19 @@ const BRANCH_MAIN_STEM: Record<EarthlyBranch, HeavenlyStem> = {
   해: "임",
 };
 
-function buildMonthEvidence(input: JudgementInput, monthBranch: EarthlyBranch, dayStem: HeavenlyStem): MonthEvidence {
+function buildMonthEvidence(
+  input: JudgementInput,
+  monthBranch: EarthlyBranch,
+  dayStem: HeavenlyStem,
+): MonthEvidence {
   const mainStem = BRANCH_MAIN_STEM[monthBranch];
   const mainGod = tenGodOfStem(dayStem, mainStem);
   return {
     branch: monthBranch,
     mainStem,
     mainGroup: groupOfGod(mainGod),
-    siryeong: input.month?.siryeong ?? unavailable("월령 사령 정보 없음"),
-    elapsedDays: input.month?.elapsedDays ?? unavailable("절기 경과일 정보 없음"),
+    siryeong: input.month?.siryeong ?? unavailable("REVIEW_REQUIRED", "월령 사령 정보 없음"),
+    elapsedDays: input.month?.elapsedDays ?? unavailable("REVIEW_REQUIRED", "절기 경과일 정보 없음"),
     schedule: input.month?.schedule ?? [],
   };
 }
@@ -56,14 +59,14 @@ export function analyzeStrength(input: JudgementInput): Judgement<StrengthResult
       branch: "자",
       mainStem: "계",
       mainGroup: "비겁",
-      siryeong: unavailable("연·월·일주 미확정"),
-      elapsedDays: unavailable("연·월·일주 미확정"),
+      siryeong: unavailable("REVIEW_REQUIRED", "연·월·일주 미확정"),
+      elapsedDays: unavailable("REVIEW_REQUIRED", "연·월·일주 미확정"),
       schedule: [],
     };
 
     return envelope(input, {
       result: {
-        verdict: unavailable("연·월·일주가 확정되지 않아 신강신약을 판정할 수 없습니다."),
+        verdict: unavailable("REVIEW_REQUIRED", "연·월·일주가 확정되지 않아 신강신약을 판정할 수 없습니다."),
         month: emptyMonth,
         roots: [],
         exposures: [],
