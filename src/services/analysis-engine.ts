@@ -191,8 +191,12 @@ export const localSajuEngine: AnalysisEngine = {
             },
           },
         });
-      } catch {
-        overview = baseOverview;
+      } catch (err) {
+        overview = {
+          ...baseOverview,
+          sourceMode: "rule",
+          fallbackReason: `서버 AI 함수 호출 실패: ${err instanceof Error ? err.message : "네트워크 오류"}`,
+        };
       }
     }
 
