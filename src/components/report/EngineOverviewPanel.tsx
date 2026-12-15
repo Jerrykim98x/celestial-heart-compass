@@ -7,11 +7,15 @@ function splitIntoParagraphs(text: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  if (sentences.length <= 3) {
+  if (sentences.length <= 2) {
     return [text];
   }
-  const mid = Math.ceil(sentences.length / 2);
-  return [sentences.slice(0, mid).join(" "), sentences.slice(mid).join(" ")];
+
+  const chunks: string[] = [];
+  for (let i = 0; i < sentences.length; i += 3) {
+    chunks.push(sentences.slice(i, i + 3).join(" "));
+  }
+  return chunks;
 }
 
 export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisResult }) {
@@ -27,6 +31,7 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
           heading: d.heading,
           oneLiner: "",
           body: d.body,
+          checkpoints: [],
           advice: "",
         }));
 
@@ -48,7 +53,7 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
                 總
               </span>
               <div>
-                <p className="text-xs tracking-[0.25em] text-primary">종합 인생 리포트</p>
+                <p className="text-xs tracking-[0.25em] text-primary">종합 인생 심층 리포트</p>
                 <h2 className="mt-1.5 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
                   {overview.title}
                 </h2>
@@ -115,18 +120,19 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
         )}
 
         {/* 3. 영역별 상세 풀이 카드 목록 */}
-        <section className="space-y-4" aria-label="영역별 상세 풀이">
+        <section className="space-y-5" aria-label="영역별 상세 풀이">
           {visibleSections.map((sec) => {
             const index = sections.findIndex((item) => item.category === sec.category);
             const paragraphs = splitIntoParagraphs(sec.body);
+            const checkpoints = Array.isArray(sec.checkpoints) ? sec.checkpoints : [];
 
             return (
-              <div key={sec.category} className="panel rounded-sm p-6 sm:p-7">
+              <div key={sec.category} className="panel rounded-sm p-6 sm:p-8">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-display text-xs tracking-wider text-primary">
                     {String((index >= 0 ? index : 0) + 1).padStart(2, "0")}
                   </span>
-                  <span className="rounded-sm border border-primary/35 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-gold-soft">
+                  <span className="rounded-sm border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-gold-soft">
                     {sec.category}
                   </span>
                   <h3 className="text-base font-semibold text-foreground sm:text-lg">{sec.heading}</h3>
@@ -138,16 +144,30 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
                   </p>
                 )}
 
-                <div className="mt-4 space-y-3 text-sm leading-7 text-foreground/85">
+                <div className="mt-5 space-y-3.5 text-sm leading-7 text-foreground/85 sm:text-[15px]">
                   {paragraphs.map((p, pIdx) => (
                     <p key={pIdx}>{p}</p>
                   ))}
                 </div>
 
+                {checkpoints.length > 0 && (
+                  <div className="mt-5 rounded-sm border border-border/70 bg-ink/35 p-4">
+                    <p className="text-[11px] font-medium tracking-wider text-primary">핵심 요약 포인트</p>
+                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-foreground/85 sm:text-[13px]">
+                      {checkpoints.map((cp, cIdx) => (
+                        <li key={cIdx} className="flex items-start gap-2">
+                          <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary/80" />
+                          <span>{cp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {sec.advice && (
                   <div className="mt-5 flex items-start gap-2.5 border-t border-border/70 pt-4 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
-                    <span className="shrink-0 rounded-sm border border-primary/30 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                      현실 조언
+                    <span className="shrink-0 rounded-sm border border-primary/30 px-2 py-0.5 text-[10px] font-medium text-primary">
+                      현실 처방
                     </span>
                     <p>{sec.advice}</p>
                   </div>
