@@ -10,6 +10,7 @@ import { CompatibilityChart } from "@/components/report/CompatibilityChart";
 import { EngineAstrologyPanel } from "@/components/report/EngineAstrologyPanel";
 import { EngineCompatibilityPanel } from "@/components/report/EngineCompatibilityPanel";
 import { EngineFlowPanel } from "@/components/report/EngineFlowPanel";
+import { EngineOverviewPanel } from "@/components/report/EngineOverviewPanel";
 import { EngineSajuPanel } from "@/components/report/EngineSajuPanel";
 import { EngineZiweiPanel } from "@/components/report/EngineZiweiPanel";
 import { FlowTimeline } from "@/components/report/FlowTimeline";
@@ -71,7 +72,7 @@ function ReportPage() {
   return state.status === "sample" ? <SampleReport /> : <EngineReport result={state.result} />;
 }
 
-function ReportTabs({ defaultTab = "saju", children }: { defaultTab?: AnalysisTabId; children: ReactNode }) {
+function ReportTabs({ defaultTab = "overview", children }: { defaultTab?: AnalysisTabId; children: ReactNode }) {
   return (
     <Tabs defaultValue={defaultTab} className="mt-12">
       <div className="sticky top-16 z-30 -mx-5 border-y border-border bg-ink/85 px-5 backdrop-blur-md md:top-20">
@@ -135,9 +136,13 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         ))}
       </div>
 
-      <ReportTabs defaultTab={isCouple ? "compatibility" : "saju"}>
+      <ReportTabs defaultTab={result.overview ? "overview" : isCouple ? "compatibility" : "saju"}>
         <TabsContent value="overview" className="mt-8 animate-fade-up">
-          <PreparingPanel hanja="總" title="종합 분석" description="세 가지 체계의 계산이 끝난 뒤, 계산 결과만을 근거로 한 종합 해석을 제공할 예정입니다." />
+          {result.overview ? (
+            <EngineOverviewPanel overview={result.overview} />
+          ) : (
+            <PreparingPanel hanja="總" title="종합 분석" description="출생정보를 확정하지 못해 종합 분석을 생성할 수 없습니다. 입력을 다시 확인해 주세요." />
+          )}
         </TabsContent>
         <TabsContent value="saju" className="mt-8 animate-fade-up space-y-10">
           {result.subjects.map((s, i) => (
