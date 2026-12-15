@@ -1,4 +1,4 @@
-import type { EarthlyBranch, FiveElement, HeavenlyStem, Pillar } from "../types";
+import type { Branch, FiveElement, Pillar, Stem } from "../types";
 import type { Factor, StrengthLevel } from "./types";
 
 export interface PillarSetInput {
@@ -26,18 +26,54 @@ export interface JeokcheonsuStrengthEval {
   factors: Factor[];
 }
 
-const STEM_ELEMENT: Record<HeavenlyStem, FiveElement> = {
-  갑: "wood",
-  을: "wood",
-  병: "fire",
-  정: "fire",
-  무: "earth",
-  기: "earth",
-  경: "metal",
-  신: "metal",
-  임: "water",
-  계: "water",
+type HanjaStem = "甲" | "乙" | "丙" | "丁" | "戊" | "己" | "庚" | "辛" | "壬" | "癸";
+type HanjaBranch = "子" | "丑" | "寅" | "卯" | "辰" | "巳" | "午" | "未" | "申" | "酉" | "戌" | "亥";
+
+const HANGUL_TO_HANJA_STEM: Record<string, HanjaStem> = {
+  갑: "甲",
+  을: "乙",
+  병: "丙",
+  정: "丁",
+  무: "戊",
+  기: "己",
+  경: "庚",
+  신: "辛",
+  임: "壬",
+  계: "癸",
 };
+
+const HANGUL_TO_HANJA_BRANCH: Record<string, HanjaBranch> = {
+  자: "子",
+  축: "丑",
+  인: "寅",
+  묘: "卯",
+  진: "辰",
+  사: "巳",
+  오: "午",
+  미: "未",
+  신: "申",
+  유: "酉",
+  술: "戌",
+  해: "亥",
+};
+
+const STEM_ELEMENT: Record<HanjaStem, FiveElement> = {
+  甲: "wood",
+  乙: "wood",
+  丙: "fire",
+  丁: "fire",
+  戊: "earth",
+  己: "earth",
+  庚: "metal",
+  辛: "metal",
+  壬: "water",
+  癸: "water",
+};
+
+function normalizeStem(stem: Stem | string): HanjaStem {
+  if (stem in STEM_ELEMENT) return stem as HanjaStem;
+  return HANGUL_TO_HANJA_STEM[stem] ?? "甲";
+}
 
 /** key 오행이 value 오행을 생(生)함 */
 const ELEMENT_GENERATES: Record<FiveElement, FiveElement> = {
@@ -58,101 +94,119 @@ const ELEMENT_CONTROLS: Record<FiveElement, FiveElement> = {
 };
 
 interface HiddenStemDay {
-  stem: HeavenlyStem;
+  stem: HanjaStem;
   days: number;
 }
 
 /** 월률분야 30일 기준 지장간 배분 (초기 → 중기 → 본기 순) */
-const BRANCH_HIDDEN_DAYS: Record<EarthlyBranch, HiddenStemDay[]> = {
-  자: [
-    { stem: "임", days: 10 },
-    { stem: "계", days: 20 },
+const BRANCH_HIDDEN_DAYS: Record<HanjaBranch, HiddenStemDay[]> = {
+  子: [
+    { stem: "壬", days: 10 },
+    { stem: "癸", days: 20 },
   ],
-  축: [
-    { stem: "계", days: 9 },
-    { stem: "신", days: 3 },
-    { stem: "기", days: 18 },
+  丑: [
+    { stem: "癸", days: 9 },
+    { stem: "辛", days: 3 },
+    { stem: "己", days: 18 },
   ],
-  인: [
-    { stem: "무", days: 7 },
-    { stem: "병", days: 7 },
-    { stem: "갑", days: 16 },
+  寅: [
+    { stem: "戊", days: 7 },
+    { stem: "丙", days: 7 },
+    { stem: "甲", days: 16 },
   ],
-  묘: [
-    { stem: "갑", days: 10 },
-    { stem: "을", days: 20 },
+  卯: [
+    { stem: "甲", days: 10 },
+    { stem: "乙", days: 20 },
   ],
-  진: [
-    { stem: "을", days: 9 },
-    { stem: "계", days: 3 },
-    { stem: "무", days: 18 },
+  辰: [
+    { stem: "乙", days: 9 },
+    { stem: "癸", days: 3 },
+    { stem: "戊", days: 18 },
   ],
-  사: [
-    { stem: "무", days: 7 },
-    { stem: "경", days: 7 },
-    { stem: "병", days: 16 },
+  巳: [
+    { stem: "戊", days: 7 },
+    { stem: "庚", days: 7 },
+    { stem: "丙", days: 16 },
   ],
-  오: [
-    { stem: "병", days: 10 },
-    { stem: "기", days: 9 },
-    { stem: "정", days: 11 },
+  午: [
+    { stem: "丙", days: 10 },
+    { stem: "己", days: 9 },
+    { stem: "丁", days: 11 },
   ],
-  미: [
-    { stem: "정", days: 9 },
-    { stem: "을", days: 3 },
-    { stem: "기", days: 18 },
+  未: [
+    { stem: "丁", days: 9 },
+    { stem: "乙", days: 3 },
+    { stem: "己", days: 18 },
   ],
-  신: [
-    { stem: "무", days: 7 },
-    { stem: "임", days: 7 },
-    { stem: "경", days: 16 },
+  申: [
+    { stem: "戊", days: 7 },
+    { stem: "壬", days: 7 },
+    { stem: "庚", days: 16 },
   ],
-  유: [
-    { stem: "경", days: 10 },
-    { stem: "신", days: 20 },
+  酉: [
+    { stem: "庚", days: 10 },
+    { stem: "辛", days: 20 },
   ],
-  술: [
-    { stem: "신", days: 9 },
-    { stem: "정", days: 3 },
-    { stem: "무", days: 18 },
+  戌: [
+    { stem: "辛", days: 9 },
+    { stem: "丁", days: 3 },
+    { stem: "戊", days: 18 },
   ],
-  해: [
-    { stem: "무", days: 7 },
-    { stem: "갑", days: 7 },
-    { stem: "임", days: 16 },
+  亥: [
+    { stem: "戊", days: 7 },
+    { stem: "甲", days: 7 },
+    { stem: "壬", days: 16 },
   ],
 };
 
-const TRINE_GROUPS: { branches: [EarthlyBranch, EarthlyBranch, EarthlyBranch]; cardinal: EarthlyBranch; element: FiveElement; label: string }[] = [
-  { branches: ["신", "자", "진"], cardinal: "자", element: "water", label: "신자진(申子辰) 수국" },
-  { branches: ["해", "묘", "미"], cardinal: "묘", element: "wood", label: "해묘미(亥卯未) 목국" },
-  { branches: ["인", "오", "술"], cardinal: "오", element: "fire", label: "인오술(寅午戌) 화국" },
-  { branches: ["사", "유", "축"], cardinal: "유", element: "metal", label: "사유축(巳酉丑) 금국" },
+function normalizeBranch(branch: Branch | string): HanjaBranch {
+  if (branch in BRANCH_HIDDEN_DAYS) return branch as HanjaBranch;
+  return HANGUL_TO_HANJA_BRANCH[branch] ?? "子";
+}
+
+const TRINE_GROUPS: {
+  branches: [HanjaBranch, HanjaBranch, HanjaBranch];
+  cardinal: HanjaBranch;
+  element: FiveElement;
+  label: string;
+}[] = [
+  { branches: ["申", "子", "辰"], cardinal: "子", element: "water", label: "신자진(申子辰) 수국" },
+  { branches: ["亥", "卯", "未"], cardinal: "卯", element: "wood", label: "해묘미(亥卯未) 목국" },
+  { branches: ["寅", "午", "戌"], cardinal: "午", element: "fire", label: "인오술(寅午戌) 화국" },
+  { branches: ["巳", "酉", "丑"], cardinal: "酉", element: "metal", label: "사유축(巳酉丑) 금국" },
 ];
 
-const DIRECTIONAL_GROUPS: { branches: [EarthlyBranch, EarthlyBranch, EarthlyBranch]; element: FiveElement; label: string }[] = [
-  { branches: ["인", "묘", "진"], element: "wood", label: "인묘진(寅卯辰) 동방목" },
-  { branches: ["사", "오", "미"], element: "fire", label: "사오미(巳午未) 남방화" },
-  { branches: ["신", "유", "술"], element: "metal", label: "신유술(申酉戌) 서방금" },
-  { branches: ["해", "자", "축"], element: "water", label: "해자축(亥子丑) 북방수" },
+const DIRECTIONAL_GROUPS: {
+  branches: [HanjaBranch, HanjaBranch, HanjaBranch];
+  element: FiveElement;
+  label: string;
+}[] = [
+  { branches: ["寅", "卯", "辰"], element: "wood", label: "인묘진(寅卯辰) 동방목" },
+  { branches: ["巳", "午", "未"], element: "fire", label: "사오미(巳午未) 남방화" },
+  { branches: ["申", "酉", "戌"], element: "metal", label: "신유술(申酉戌) 서방금" },
+  { branches: ["亥", "子", "丑"], element: "water", label: "해자축(亥子丑) 북방수" },
 ];
 
-const SIX_HARMONIES: { pair: [EarthlyBranch, EarthlyBranch]; element: FiveElement; label: string }[] = [
-  { pair: ["자", "축"], element: "earth", label: "자축합토" },
-  { pair: ["인", "해"], element: "wood", label: "인해합목" },
-  { pair: ["묘", "술"], element: "fire", label: "묘술합화" },
-  { pair: ["진", "유"], element: "metal", label: "진유합금" },
-  { pair: ["사", "신"], element: "water", label: "사신합수" },
-  { pair: ["오", "미"], element: "fire", label: "오미합화" },
+const SIX_HARMONIES: {
+  pair: [HanjaBranch, HanjaBranch];
+  element: FiveElement;
+  label: string;
+}[] = [
+  { pair: ["子", "丑"], element: "earth", label: "자축합토" },
+  { pair: ["寅", "亥"], element: "wood", label: "인해합목" },
+  { pair: ["卯", "戌"], element: "fire", label: "묘술합화" },
+  { pair: ["辰", "酉"], element: "metal", label: "진유합금" },
+  { pair: ["巳", "申"], element: "water", label: "사신합수" },
+  { pair: ["午", "未"], element: "fire", label: "오미합화" },
 ];
 
-const SIX_CLASHES: [EarthlyBranch, EarthlyBranch][] = [
-  ["자", "오"],
-  ["축", "미"],
-  ["인", "신"],
-  ["묘", "유"],
-  ["진", "술"],
-  ["사", "해"],
+const SIX_CLASHES: [HanjaBranch, HanjaBranch][] = [
+  ["子", "午"],
+  ["丑", "未"],
+  ["寅", "申"],
+  ["卯", "酉"],
+  ["辰", "戌"],
+  ["巳", "亥"],
 ];
 
 function isAllyElement(dayEl: FiveElement, targetEl: FiveElement): boolean {
@@ -160,8 +214,8 @@ function isAllyElement(dayEl: FiveElement, targetEl: FiveElement): boolean {
   return targetEl === dayEl || ELEMENT_GENERATES[targetEl] === dayEl;
 }
 
-function getAllyDays(branch: EarthlyBranch, dayEl: FiveElement): { allyDays: number; mainIsAlly: boolean } {
-  const entries = BRANCH_HIDDEN_DAYS[branch];
+function getAllyDays(branch: HanjaBranch, dayEl: FiveElement): { allyDays: number; mainIsAlly: boolean } {
+  const entries = BRANCH_HIDDEN_DAYS[branch] ?? [];
   let allyDays = 0;
   for (const e of entries) {
     if (isAllyElement(dayEl, STEM_ELEMENT[e.stem])) {
@@ -173,8 +227,15 @@ function getAllyDays(branch: EarthlyBranch, dayEl: FiveElement): { allyDays: num
   return { allyDays, mainIsAlly };
 }
 
+interface NormalizedPillars {
+  year: { stem: HanjaStem; branch: HanjaBranch };
+  month: { stem: HanjaStem; branch: HanjaBranch };
+  day: { stem: HanjaStem; branch: HanjaBranch };
+  hour: { stem: HanjaStem; branch: HanjaBranch } | null;
+}
+
 /** ① 득령(得令): 최대 35점 */
-function calcDeukRyeong(monthBranch: EarthlyBranch, dayEl: FiveElement): { score: number; note: string } {
+function calcDeukRyeong(monthBranch: HanjaBranch, dayEl: FiveElement): { score: number; note: string } {
   const { allyDays, mainIsAlly } = getAllyDays(monthBranch, dayEl);
   if (mainIsAlly) {
     const score = Math.min(35, Math.round(30 + (allyDays / 30) * 5));
@@ -198,10 +259,10 @@ function calcDeukRyeong(monthBranch: EarthlyBranch, dayEl: FiveElement): { score
 
 /** ② 득지(得地): 일지 18점 + 시지 12점 + 년지 5점 = 최대 35점 */
 function calcDeukJi(
-  pillars: PillarSetInput,
+  pillars: NormalizedPillars,
   dayEl: FiveElement,
 ): { score: number; maxScore: number; note: string } {
-  const slots: { label: string; branch: EarthlyBranch; max: number }[] = [
+  const slots: { label: string; branch: HanjaBranch; max: number }[] = [
     { label: `일지(${pillars.day.branch})`, branch: pillars.day.branch, max: 18 },
     ...(pillars.hour ? [{ label: `시지(${pillars.hour.branch})`, branch: pillars.hour.branch, max: 12 }] : []),
     { label: `년지(${pillars.year.branch})`, branch: pillars.year.branch, max: 5 },
@@ -233,25 +294,24 @@ function calcDeukJi(
 
 /** ③ 득세(得勢): 월간 9점 + 시간 7점 + 년간 4점 = 최대 20점 */
 function calcDeukSe(
-  pillars: PillarSetInput,
+  pillars: NormalizedPillars,
   dayEl: FiveElement,
 ): { score: number; maxScore: number; note: string } {
-  const branches: EarthlyBranch[] = [
+  const branches: HanjaBranch[] = [
     pillars.year.branch,
     pillars.month.branch,
     pillars.day.branch,
     ...(pillars.hour ? [pillars.hour.branch] : []),
   ];
 
-  // 지장간에 존재하는 모든 오행 집합 (통근 확인용)
   const rootedElements = new Set<FiveElement>();
   for (const b of branches) {
-    for (const h of BRANCH_HIDDEN_DAYS[b]) {
+    for (const h of BRANCH_HIDDEN_DAYS[b] ?? []) {
       rootedElements.add(STEM_ELEMENT[h.stem]);
     }
   }
 
-  const stemSlots: { label: string; stem: HeavenlyStem; max: number }[] = [
+  const stemSlots: { label: string; stem: HanjaStem; max: number }[] = [
     { label: `월간(${pillars.month.stem})`, stem: pillars.month.stem, max: 9 },
     ...(pillars.hour ? [{ label: `시간(${pillars.hour.stem})`, stem: pillars.hour.stem, max: 7 }] : []),
     { label: `년간(${pillars.year.stem})`, stem: pillars.year.stem, max: 4 },
@@ -283,18 +343,18 @@ function calcDeukSe(
 
 /** ④ 동태 보정(動態補正): 삼합·방합·반합·육합·관인상생 통관 및 충극 손상 (-10 ~ +10점) */
 function calcDynamicAdjustment(
-  pillars: PillarSetInput,
+  pillars: NormalizedPillars,
   dayEl: FiveElement,
 ): { score: number; note: string } {
-  const branches: EarthlyBranch[] = [
+  const branches: HanjaBranch[] = [
     pillars.year.branch,
     pillars.month.branch,
     pillars.day.branch,
     ...(pillars.hour ? [pillars.hour.branch] : []),
   ];
-  const branchSet = new Set<EarthlyBranch>(branches);
+  const branchSet = new Set<HanjaBranch>(branches);
 
-  const visibleStems: HeavenlyStem[] = [
+  const visibleStems: HanjaStem[] = [
     pillars.year.stem,
     pillars.month.stem,
     ...(pillars.hour ? [pillars.hour.stem] : []),
@@ -362,7 +422,7 @@ function calcDynamicAdjustment(
     }
   }
 
-  // 4. 관인상생(官印相生) 통관 보정: 관살(극아)과 인성(생아)이 함께 있고 인성이 천간에 투출 시
+  // 4. 관인상생(官印相生) 통관 보정
   const resourceEl = (Object.keys(ELEMENT_GENERATES) as FiveElement[]).find(
     (el) => ELEMENT_GENERATES[el] === dayEl,
   )!;
@@ -372,7 +432,7 @@ function calcDynamicAdjustment(
 
   const hasOfficerInChart =
     visibleStems.some((s) => STEM_ELEMENT[s] === officerEl) ||
-    branches.some((b) => BRANCH_HIDDEN_DAYS[b].some((h) => STEM_ELEMENT[h.stem] === officerEl));
+    branches.some((b) => (BRANCH_HIDDEN_DAYS[b] ?? []).some((h) => STEM_ELEMENT[h.stem] === officerEl));
   const hasResourceExposed = visibleStems.some((s) => STEM_ELEMENT[s] === resourceEl);
   const hasResourceRooted = branches.some((b) => getAllyDays(b, dayEl).mainIsAlly);
 
@@ -402,7 +462,10 @@ function calcDynamicAdjustment(
   const clamped = Math.max(-10, Math.min(10, adj));
   return {
     score: clamped,
-    note: events.length > 0 ? `${events.join(", ")} → ${clamped >= 0 ? `+${clamped}` : clamped}점` : "특이 합·충 변형 없음 (0점)",
+    note:
+      events.length > 0
+        ? `${events.join(", ")} → ${clamped >= 0 ? `+${clamped}` : clamped}점`
+        : "특이 합·충 변형 없음 (0점)",
   };
 }
 
@@ -419,13 +482,22 @@ function classifyJeokcheonsuScore(score: number): {
 }
 
 export function evaluateJeokcheonsuStrength(pillars: PillarSetInput): JeokcheonsuStrengthEval {
-  const dayEl = STEM_ELEMENT[pillars.day.stem];
-  const hasHour = Boolean(pillars.hour);
+  const norm: NormalizedPillars = {
+    year: { stem: normalizeStem(pillars.year.stem), branch: normalizeBranch(pillars.year.branch) },
+    month: { stem: normalizeStem(pillars.month.stem), branch: normalizeBranch(pillars.month.branch) },
+    day: { stem: normalizeStem(pillars.day.stem), branch: normalizeBranch(pillars.day.branch) },
+    hour: pillars.hour
+      ? { stem: normalizeStem(pillars.hour.stem), branch: normalizeBranch(pillars.hour.branch) }
+      : null,
+  };
 
-  const r1 = calcDeukRyeong(pillars.month.branch, dayEl);
-  const r2 = calcDeukJi(pillars, dayEl);
-  const r3 = calcDeukSe(pillars, dayEl);
-  const r4 = calcDynamicAdjustment(pillars, dayEl);
+  const dayEl = STEM_ELEMENT[norm.day.stem];
+  const hasHour = Boolean(norm.hour);
+
+  const r1 = calcDeukRyeong(norm.month.branch, dayEl);
+  const r2 = calcDeukJi(norm, dayEl);
+  const r3 = calcDeukSe(norm, dayEl);
+  const r4 = calcDynamicAdjustment(norm, dayEl);
 
   const baseMax = 35 + r2.maxScore + r3.maxScore; // 시주 유무에 따라 100 또는 81
   const rawBase = r1.score + r2.score + r3.score;
