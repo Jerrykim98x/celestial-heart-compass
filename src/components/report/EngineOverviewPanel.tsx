@@ -1,7 +1,11 @@
 import type { OverviewSynthesisResult } from "@/lib/overview/synthesize";
 
 export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisResult }) {
-  const isAi = overview.sourceMode === "ai";
+  const isAi = overview?.sourceMode === "ai";
+  const keywords = Array.isArray(overview?.keywords) ? overview.keywords : [];
+  const snapshots = Array.isArray(overview?.snapshots) ? overview.snapshots : [];
+  const details = Array.isArray(overview?.details) ? overview.details : [];
+  const evidence = Array.isArray(overview?.evidence) ? overview.evidence : [];
 
   return (
     <article className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -19,19 +23,26 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
                 </h2>
               </div>
             </div>
-            <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] text-gold-soft">
-              {isAi ? "AI 심층 통합 해석" : "결정론적 규칙 통합"}
-            </span>
+            <div className="flex flex-col items-end gap-1">
+              <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] text-gold-soft">
+                {isAi ? "AI 심층 통합 해석" : "결정론적 규칙 통합"}
+              </span>
+              {!isAi && overview.fallbackReason && (
+                <span className="max-w-xs text-right text-[11px] leading-snug text-muted-foreground">
+                  {overview.fallbackReason}
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="mt-6 border-l-2 border-primary/60 pl-4 text-sm leading-relaxed text-foreground/85 sm:text-base">
             {overview.summary}
           </p>
 
-          {overview.keywords.length > 0 && (
+          {keywords.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-2" aria-label="핵심 키워드">
-              {overview.keywords.map((k) => (
-                <li key={k} className="rounded-full border border-primary/30 px-3 py-1 text-xs text-gold-soft">
+              {keywords.map((k, i) => (
+                <li key={`${k}-${i}`} className="rounded-full border border-primary/30 px-3 py-1 text-xs text-gold-soft">
                   # {k}
                 </li>
               ))}
@@ -40,8 +51,8 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
         </header>
 
         <section className="grid gap-4 md:grid-cols-3" aria-label="3대 체계 핵심 요약">
-          {overview.snapshots.map((snap) => (
-            <div key={snap.system} className="panel rounded-sm p-5">
+          {snapshots.map((snap, i) => (
+            <div key={`${snap.system}-${i}`} className="panel rounded-sm p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs tracking-wider text-primary">{snap.system}</span>
                 <span className="font-serif text-sm text-gold-soft">{snap.hanja}</span>
@@ -60,8 +71,8 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
             세부 통합 해석
           </h3>
           <div className="mt-5 divide-y divide-border">
-            {overview.details.map((d, i) => (
-              <div key={d.heading} className="grid gap-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr] sm:gap-6">
+            {details.map((d, i) => (
+              <div key={`${d.heading}-${i}`} className="grid gap-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr] sm:gap-6">
                 <p className="flex items-baseline gap-3 font-serif text-base text-gold-soft">
                   <span className="font-display text-sm text-primary/70">{String(i + 1).padStart(2, "0")}</span>
                   {d.heading}
@@ -78,8 +89,8 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
           <span className="font-serif text-primary">據</span> 통합 분석 근거
         </h3>
         <dl className="mt-5 space-y-4">
-          {overview.evidence.map((e) => (
-            <div key={e.label} className="rounded-sm border border-border bg-ink/40 p-4">
+          {evidence.map((e, i) => (
+            <div key={`${e.label}-${i}`} className="rounded-sm border border-border bg-ink/40 p-4">
               <dt className="text-xs tracking-wider text-muted-foreground">{e.label}</dt>
               <dd className="mt-1 font-serif text-base text-foreground">{e.value}</dd>
               {e.note && <dd className="mt-1 text-xs text-gold-soft/80">{e.note}</dd>}
