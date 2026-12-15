@@ -64,16 +64,35 @@ function readServerEnv(name: string): string | undefined {
   if (typeof process !== "undefined" && process.env && process.env[name]) {
     return process.env[name];
   }
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  if (metaEnv && metaEnv[name]) {
+    return metaEnv[name];
+  }
   return undefined;
 }
+
+type CallResult =
+  | { ok: true; data: AiStructuredResponse }
+  | { ok: false; reason: string };
 
 async function callGeminiModel(
   apiKey: string,
   model: string,
   payloadText: string,
-): Promise<AiStructuredResponse | null> {
+): Promise<CallResult> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 16_000);
+  const timer = setTimeout(() => controller.abort(), 25_000);
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.65,
+    maxOutputTokens: 3072,
+    responseMimeType: "application/json",
+    responseSchema: RESPONSE_SCHEMA,
+  };
+
+  if (model.includes("2.5")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
 
   try {
     const res = await fetch(
@@ -99,23 +118,29 @@ async function callGeminiModel(
               ],
             },
           ],
-          generationConfig: {
-            temperature: 0.65,
-            maxOutputTokens: 2048,
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-          },
+          generationConfig,
         }),
       },
     );
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      let apiMsg = "";
+      try {
+        const errJson = (await res.json()) as { error?: { message?: string } };
+        apiMsg = errJson.error?.message ? ` (${errJson.error.message.slice(0, 80)})` : "";
+      } catch {
+        // ignore body parse failure
+      }
+      return { ok: false, reason: `${model} HTTP ${res.status}${apiMsg}` };
+    }
 
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
+    if (!rawText) {
+      return { ok: false, reason: `${model} 빈 응답 반환` };
+    }
 
     const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
     const parsed = JSON.parse(cleaned) as AiStructuredResponse;
@@ -127,12 +152,18 @@ async function callGeminiModel(
       !Array.isArray(parsed.details) ||
       parsed.details.length === 0
     ) {
-      return null;
+      return { ok: false, reason: `${model} JSON 구조 불일치` };
     }
 
-    return parsed;
-  } catch {
-    return null;
+    return { ok: true, data: parsed };
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return { ok: false, reason: `${model} 응답 시간 초과(25초)` };
+    }
+    return {
+      ok: false,
+      reason: `${model} 호출 오류: ${err instanceof Error ? err.message : "알 수 없는 오류"}`,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -149,7 +180,11 @@ export const generateAiOverview = createServerFn({ method: "POST" })
     const { baseOverview, facts } = data;
     const apiKey = readServerEnv("GEMINI_API_KEY")?.trim();
     if (!apiKey) {
-      return baseOverview;
+      return {
+        ...baseOverview,
+        sourceMode: "rule",
+        fallbackReason: "서버에서 GEMINI_API_KEY 환경변수를 찾지 못했습니다. Vercel 환경변수 등록 후 Redeploy해 주세요.",
+      };
     }
 
     const customModel = readServerEnv("GEMINI_MODEL")?.trim();
@@ -168,10 +203,16 @@ export const generateAiOverview = createServerFn({ method: "POST" })
       computedFacts: facts,
     });
 
-    for (const model of [...new Set(candidateModels)]) {
-      const ai = await callGeminiModel(apiKey, model, payloadText);
-      if (!ai) continue;
+    const failureReasons: string[] = [];
 
+    for (const model of [...new Set(candidateModels)]) {
+      const result = await callGeminiModel(apiKey, model, payloadText);
+      if (!result.ok) {
+        failureReasons.push(result.reason);
+        continue;
+      }
+
+      const ai = result.data;
       const updatedSnapshots = baseOverview.snapshots.map((snap) => {
         if (snap.system === "사주팔자" && ai.snapshots?.sajuBody) {
           return { ...snap, body: ai.snapshots.sajuBody };
@@ -197,6 +238,7 @@ export const generateAiOverview = createServerFn({ method: "POST" })
         ...baseOverview,
         sourceMode: "ai",
         aiModel: model,
+        fallbackReason: undefined,
         title: ai.title.trim() || baseOverview.title,
         summary: ai.summary.trim() || baseOverview.summary,
         keywords: validKeywords.length > 0 ? validKeywords : baseOverview.keywords,
@@ -205,5 +247,9 @@ export const generateAiOverview = createServerFn({ method: "POST" })
       };
     }
 
-    return baseOverview;
+    return {
+      ...baseOverview,
+      sourceMode: "rule",
+      fallbackReason: failureReasons.join(" / ") || "Gemini API 응답을 받지 못해 규칙 기반으로 표시합니다.",
+    };
   });
