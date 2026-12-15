@@ -26,6 +26,7 @@ export interface OverviewSynthesisResult {
   kind: ReportKind;
   sourceMode: "ai" | "rule";
   aiModel?: string;
+  fallbackReason?: string;
   title: string;
   summary: string;
   keywords: string[];
