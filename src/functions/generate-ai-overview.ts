@@ -91,8 +91,6 @@ async function callGeminiModel(
 
   if (model.startsWith("gemini-4")) {
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
-  } else {
-    generationConfig.temperature = 0.65;
   }
 
   try {
@@ -190,8 +188,8 @@ export const generateAiOverview = createServerFn({ method: "POST" })
 
     const customModel = readServerEnv("GEMINI_MODEL")?.trim();
     const candidateModels = customModel
-      ? [customModel, "gemini-4-hydrogen", "gemini-3.5-flash-lite"]
-      : ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+      ? [customModel, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+      : ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
     const payloadText = JSON.stringify({
       kind: baseOverview.kind,
