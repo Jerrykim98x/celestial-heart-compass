@@ -22,14 +22,14 @@ interface AiStructuredResponse {
 }
 
 const SYSTEM_PROMPT = `당신은 동서양 명리·점성 통합 아카이브 '운명서고'의 수석 해석가입니다.
-아래 원칙을 반드시 지키며, 입력된 결정론적 계산 엔진 JSON만을 근거로 품격 있고 통찰력 있는 한국어 종합 리포트를 작성하세요.
+아래 원칙을 지키며, 입력된 결정론적 계산 엔진 JSON만을 근거로 품격 있고 통찰력 있는 한국어 종합 리포트를 작성하세요.
 
-[절대 원칙]
-1. 간지(사주팔자), 오행 개수, 신강신약 점수, 격국, 용신, 자미두수 12궁·사화, 서양 점성술 별자리·하우스·각도, 궁합 점수를 절대 새로 계산하거나 임의로 변경하지 마세요.
+[원칙]
+1. 간지(사주팔자), 오행 개수, 신강신약 점수, 격국, 용신, 자미두수 12궁·사화, 서양 점성술 별자리·하우스·각도, 궁합 점수를 새로 계산하거나 임의로 변경하지 마세요.
 2. 입력 데이터에 없는 정보(예: 출생시간 미상으로 생략된 시주·자미두수 명반·상승점)는 추측하지 말고 생략된 상태를 존중하세요.
 3. 세 체계(사주팔자·자미두수·서양 점성술)를 따로 나열하지 말고, 겉으로 드러나는 행동 방식과 내면의 정서·관계 패턴이 어떻게 맞물리거나 대비되는지 입체적으로 연결해 설명하세요.
 4. 단정적 예언이나 공포 조장 대신, 현실에서 바로 활용할 수 있는 차분하고 설득력 있는 조언으로 마무리하세요.
-5. 반드시 아래 키 구조의 순수 JSON 객체만 출력하세요:
+5. 아래 키 구조의 순수 JSON 객체만 출력하세요:
 {
   "title": "종합 리포트 제목",
   "summary": "3~4문장의 핵심 요약",
@@ -58,24 +58,29 @@ function readServerEnv(name: string): string | undefined {
   return undefined;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 type CallResult =
   | { ok: true; data: AiStructuredResponse }
-  | { ok: false; reason: string };
+  | { ok: false; status?: number; reason: string };
 
-async function callGeminiModel(
+async function callGeminiOnce(
   apiKey: string,
   model: string,
   payloadText: string,
+  timeoutMs: number,
 ): Promise<CallResult> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 25_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const generationConfig: Record<string, unknown> = {
     maxOutputTokens: 4096,
     responseMimeType: "application/json",
   };
 
-  if (model.startsWith("gemini-4") || model.startsWith("gemini-3.8")) {
+  if (model.startsWith("gemini-4")) {
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
 
@@ -112,11 +117,11 @@ async function callGeminiModel(
       let apiMsg = "";
       try {
         const errJson = (await res.json()) as { error?: { message?: string } };
-        apiMsg = errJson.error?.message ? ` (${errJson.error.message.slice(0, 80)})` : "";
+        apiMsg = errJson.error?.message ? ` (${errJson.error.message.slice(0, 70)})` : "";
       } catch {
         // ignore body parse failure
       }
-      return { ok: false, reason: `${model} HTTP ${res.status}${apiMsg}` };
+      return { ok: false, status: res.status, reason: `${model} HTTP ${res.status}${apiMsg}` };
     }
 
     const data = (await res.json()) as {
@@ -143,7 +148,7 @@ async function callGeminiModel(
     return { ok: true, data: parsed };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      return { ok: false, reason: `${model} 응답 시간 초과(25초)` };
+      return { ok: false, reason: `${model} 응답 시간 초과` };
     }
     return {
       ok: false,
@@ -174,8 +179,8 @@ export const generateAiOverview = createServerFn({ method: "POST" })
 
     const customModel = readServerEnv("GEMINI_MODEL")?.trim();
     const candidateModels = customModel
-      ? [customModel, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
-      : ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+      ? [customModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash"]
+      : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
 
     const payloadText = JSON.stringify({
       kind: baseOverview.kind,
@@ -189,9 +194,21 @@ export const generateAiOverview = createServerFn({ method: "POST" })
     });
 
     const failureReasons: string[] = [];
+    const deadline = Date.now() + 24_000;
 
     for (const model of [...new Set(candidateModels)]) {
-      const result = await callGeminiModel(apiKey, model, payloadText);
+      const remaining = deadline - Date.now();
+      if (remaining < 3_000) break;
+
+      let result = await callGeminiOnce(apiKey, model, payloadText, Math.min(12_000, remaining));
+
+      // 503(일시적 서버 혼잡) 또는 429(순간 요청 집중)인 경우 짧은 백오프 후 1회 재시도
+      if (!result.ok && (result.status === 503 || result.status === 429) && deadline - Date.now() > 4_500) {
+        const jitter = 700 + Math.floor(Math.random() * 500);
+        await sleep(jitter);
+        result = await callGeminiOnce(apiKey, model, payloadText, Math.min(12_000, deadline - Date.now()));
+      }
+
       if (!result.ok) {
         failureReasons.push(result.reason);
         continue;
@@ -235,6 +252,6 @@ export const generateAiOverview = createServerFn({ method: "POST" })
     return {
       ...baseOverview,
       sourceMode: "rule",
-      fallbackReason: failureReasons.join(" / ") || "Gemini API 응답을 받지 못해 규칙 기반으로 표시합니다.",
+      fallbackReason: failureReasons.join(" / ") || "Gemini API 서버 혼잡으로 규칙 기반 통합 결과를 표시합니다.",
     };
   });
