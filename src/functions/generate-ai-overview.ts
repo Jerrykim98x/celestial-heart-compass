@@ -28,37 +28,24 @@ const SYSTEM_PROMPT = `당신은 동서양 명리·점성 통합 아카이브 '�
 1. 간지(사주팔자), 오행 개수, 신강신약 점수, 격국, 용신, 자미두수 12궁·사화, 서양 점성술 별자리·하우스·각도, 궁합 점수를 절대 새로 계산하거나 임의로 변경하지 마세요.
 2. 입력 데이터에 없는 정보(예: 출생시간 미상으로 생략된 시주·자미두수 명반·상승점)는 추측하지 말고 생략된 상태를 존중하세요.
 3. 세 체계(사주팔자·자미두수·서양 점성술)를 따로 나열하지 말고, 겉으로 드러나는 행동 방식과 내면의 정서·관계 패턴이 어떻게 맞물리거나 대비되는지 입체적으로 연결해 설명하세요.
-4. 단정적 예언이나 공포 조장 대신, 현실에서 바로 활용할 수 있는 차분하고 설득력 있는 조언으로 마무리하세요.`;
-
-const RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    title: { type: "STRING" },
-    summary: { type: "STRING" },
-    keywords: { type: "ARRAY", items: { type: "STRING" } },
-    snapshots: {
-      type: "OBJECT",
-      properties: {
-        sajuBody: { type: "STRING" },
-        ziweiBody: { type: "STRING" },
-        astrologyBody: { type: "STRING" },
-      },
-      required: ["sajuBody", "ziweiBody", "astrologyBody"],
-    },
-    details: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          heading: { type: "STRING" },
-          body: { type: "STRING" },
-        },
-        required: ["heading", "body"],
-      },
-    },
+4. 단정적 예언이나 공포 조장 대신, 현실에서 바로 활용할 수 있는 차분하고 설득력 있는 조언으로 마무리하세요.
+5. 반드시 아래 키 구조의 순수 JSON 객체만 출력하세요:
+{
+  "title": "종합 리포트 제목",
+  "summary": "3~4문장의 핵심 요약",
+  "keywords": ["키워드1", "키워드2", "키워드3", "키워드4", "키워드5"],
+  "snapshots": {
+    "sajuBody": "사주팔자 핵심 요약 2~3문장",
+    "ziweiBody": "자미두수 핵심 요약 2~3문장",
+    "astrologyBody": "서양 점성술 핵심 요약 2~3문장"
   },
-  required: ["title", "summary", "keywords", "snapshots", "details"],
-};
+  "details": [
+    { "heading": "소제목1", "body": "상세 해석 3~4문장" },
+    { "heading": "소제목2", "body": "상세 해석 3~4문장" },
+    { "heading": "소제목3", "body": "상세 해석 3~4문장" },
+    { "heading": "소제목4", "body": "상세 해석 3~4문장" }
+  ]
+}`;
 
 function readServerEnv(name: string): string | undefined {
   if (typeof process !== "undefined" && process.env && process.env[name]) {
@@ -84,12 +71,11 @@ async function callGeminiModel(
   const timer = setTimeout(() => controller.abort(), 25_000);
 
   const generationConfig: Record<string, unknown> = {
-    maxOutputTokens: 8192,
+    maxOutputTokens: 4096,
     responseMimeType: "application/json",
-    responseSchema: RESPONSE_SCHEMA,
   };
 
-  if (model.startsWith("gemini-4")) {
+  if (model.startsWith("gemini-4") || model.startsWith("gemini-3.8")) {
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
 
