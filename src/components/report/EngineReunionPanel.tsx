@@ -1,5 +1,5 @@
 import type { BirthInfo } from "@/lib/domain/types";
-import type { ReunionAnalysisResult, ReunionTimeWindow } from "@/lib/saju/reunion";
+import type { PartnerInitiationForecast, ReunionAnalysisResult, ReunionTimeWindow } from "@/lib/saju/reunion";
 
 const MONTH_TONE_STYLE: Record<
   ReunionTimeWindow["tone"],
@@ -33,6 +33,13 @@ const YEAR_TONE_LABEL: Record<"rise" | "steady" | "caution", { text: string; cla
   caution: { text: "신중 구간", className: "border-rose-500/40 bg-rose-500/15 text-rose-300" },
 };
 
+const INITIATION_LEVEL_STYLE: Record<PartnerInitiationForecast["level"], string> = {
+  높음: "border-primary/60 bg-primary/20 text-gold-soft",
+  보통: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  낮음: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+  "매우 낮음": "border-rose-500/40 bg-rose-500/15 text-rose-300",
+};
+
 export function EngineReunionPanel({
   reunion,
   subjects,
@@ -41,6 +48,8 @@ export function EngineReunionPanel({
   subjects: BirthInfo[];
 }) {
   const names = subjects.map((s) => s.name).join(" × ");
+  const partnerName = subjects[1]?.name ?? "상대방";
+  const initiation = reunion.partnerInitiation;
 
   return (
     <article className="space-y-6">
@@ -57,21 +66,30 @@ export function EngineReunionPanel({
             </p>
           </div>
 
-          <div className="min-w-[200px] rounded-sm border border-primary/40 bg-ink/60 p-5 text-center">
-            <p className="text-[11px] tracking-wider text-muted-foreground">종합 재회 지수</p>
-            <p className="mt-1 font-display text-4xl font-semibold text-primary">
-              {reunion.reunionScore}
-              <span className="ml-1 text-base font-normal text-muted-foreground">/ 100</span>
-            </p>
-            <div className="mt-3 space-y-1 border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground">
-              <p>명리·점성 잠재력: {reunion.bondPotentialScore}점</p>
-              <p>
-                현재 상태({reunion.contactStatusLabel}):{" "}
-                <span className="text-gold-soft">
-                  {reunion.contactAdjustment >= 0 ? `+${reunion.contactAdjustment}` : reunion.contactAdjustment}점
-                </span>
+          <div className="grid min-w-[220px] grid-cols-2 gap-3 sm:min-w-[260px]">
+            <div className="rounded-sm border border-primary/40 bg-ink/60 p-4 text-center">
+              <p className="text-[11px] tracking-wider text-muted-foreground">종합 재회 지수</p>
+              <p className="mt-1 font-display text-3xl font-semibold text-primary">
+                {reunion.reunionScore}
+                <span className="ml-0.5 text-xs font-normal text-muted-foreground">/100</span>
+              </p>
+              <p className="mt-2 border-t border-border/70 pt-1.5 text-[10px] text-muted-foreground">
+                잠재력 {reunion.bondPotentialScore}점 ({reunion.contactAdjustment >= 0 ? `+${reunion.contactAdjustment}` : reunion.contactAdjustment})
               </p>
             </div>
+
+            {initiation && (
+              <div className="rounded-sm border border-primary/30 bg-ink/60 p-4 text-center">
+                <p className="text-[11px] tracking-wider text-muted-foreground">상대 선연락 가능성</p>
+                <p className="mt-1 font-display text-3xl font-semibold text-gold-soft">
+                  {initiation.probability}
+                  <span className="ml-0.5 text-xs font-normal text-muted-foreground">%</span>
+                </p>
+                <p className="mt-2 border-t border-border/70 pt-1.5 text-[10px] text-gold-soft/90">
+                  {initiation.level} · {reunion.contactStatusLabel}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -87,7 +105,89 @@ export function EngineReunionPanel({
         </div>
       </header>
 
-      {/* 2. 4대 핵심 영역 점수 & 이별 시점 운세 진단 */}
+      {/* 2. 상대방 쪽에서 먼저 연락 올 가능성 심층 카드 */}
+      {initiation && (
+        <section className="panel rounded-sm p-6 sm:p-7" aria-label="상대방 선연락 가능성">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                  <span className="font-serif text-primary">信</span> {partnerName}님 쪽에서 먼저 연락 올 가능성
+                </h3>
+                <span className={`rounded-sm border px-2 py-0.5 text-[11px] font-medium ${INITIATION_LEVEL_STYLE[initiation.level]}`}>
+                  {initiation.probability}% · {initiation.level}
+                </span>
+                <span className="rounded-sm border border-primary/35 bg-ink/50 px-2 py-0.5 text-[11px] text-gold-soft">
+                  {initiation.whoMovesFirst}
+                </span>
+              </div>
+              <p className="mt-2 text-sm font-medium text-foreground">{initiation.headline}</p>
+            </div>
+            <span className="rounded-sm border border-border bg-ink/50 px-3 py-1.5 text-xs text-muted-foreground">
+              성향: <strong className="font-medium text-foreground">{initiation.tendencyLabel}</strong>
+            </span>
+          </div>
+
+          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-border/60">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${initiation.probability}%` }}
+            />
+          </div>
+
+          <p className="mt-4 text-xs leading-6 text-foreground/85 sm:text-sm">{initiation.summary}</p>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="rounded-sm border border-border/80 bg-ink/40 p-4">
+              <p className="text-[11px] font-medium tracking-wider text-primary">먼저 연락하게 만드는 요인</p>
+              <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-foreground/85">
+                {initiation.drivers.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-sm border border-border/80 bg-ink/40 p-4">
+              <p className="text-[11px] font-medium tracking-wider text-rose-300">연락을 망설이게 만드는 요인</p>
+              <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-foreground/85">
+                {initiation.blockers.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-rose-400" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {initiation.likelyMonths.length > 0 && (
+            <div className="mt-5 border-t border-border/70 pt-4">
+              <p className="text-[11px] font-medium tracking-wider text-muted-foreground">
+                {partnerName}님 쪽 연락 · 신호 유력 시기 TOP {initiation.likelyMonths.length}
+              </p>
+              <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                {initiation.likelyMonths.map((win, idx) => (
+                  <div key={win.label} className="rounded-sm border border-primary/35 bg-primary/5 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">
+                        {idx + 1}순위 · {win.label}{" "}
+                        <span className="font-serif font-normal text-gold-soft">({win.monthPillar})</span>
+                      </span>
+                      <span className="font-display text-xs font-semibold text-gold-soft">신호 지수 {win.score}</span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{win.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 3. 4대 핵심 영역 점수 & 이별 시점 운세 진단 */}
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="panel rounded-sm p-6 sm:p-7" aria-label="4대 재회 지표">
           <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -173,7 +273,7 @@ export function EngineReunionPanel({
         </div>
       </div>
 
-      {/* 3. 향후 12개월 재접촉 골든타임 TOP 3 */}
+      {/* 4. 향후 12개월 재접촉 골든타임 TOP 3 */}
       <section className="panel rounded-sm p-6 sm:p-7" aria-label="재접촉 골든타임 TOP 3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -226,7 +326,7 @@ export function EngineReunionPanel({
         </div>
       </section>
 
-      {/* 4. 향후 3년 연도별 재회 흐름 */}
+      {/* 5. 향후 3년 연도별 재회 흐름 */}
       <section className="panel rounded-sm p-6 sm:p-7" aria-label="향후 3년 세운 흐름">
         <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
           <span className="font-serif text-primary">運</span> 향후 3년 연도별 관계 흐름
