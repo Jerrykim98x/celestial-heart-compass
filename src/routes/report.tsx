@@ -10,6 +10,7 @@ import { CompatibilityChart } from "@/components/report/CompatibilityChart";
 import { EngineCompatibilityPanel } from "@/components/report/EngineCompatibilityPanel";
 import { EngineFlowPanel } from "@/components/report/EngineFlowPanel";
 import { EngineSajuPanel } from "@/components/report/EngineSajuPanel";
+import { EngineZiweiPanel } from "@/components/report/EngineZiweiPanel";
 import { FlowTimeline } from "@/components/report/FlowTimeline";
 import { PreparingPanel } from "@/components/report/PreparingPanel";
 import { SajuChart } from "@/components/report/SajuChart";
@@ -123,7 +124,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·궁합·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
+          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·자미두수·궁합·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
         </p>
       </header>
 
@@ -142,8 +143,10 @@ function EngineReport({ result }: { result: AnalysisResult }) {
             <EngineSajuPanel key={i} info={s.info} chart={s.saju} />
           ))}
         </TabsContent>
-        <TabsContent value="ziwei" className="mt-8 animate-fade-up">
-          <PreparingPanel hanja="紫微" title="자미두수 명반" description="자미두수 명반 계산은 아직 구현되지 않았습니다. 준비되면 이곳에 표시됩니다." />
+        <TabsContent value="ziwei" className="mt-8 animate-fade-up space-y-10">
+          {result.subjects.map((s, i) => (
+            <EngineZiweiPanel key={i} info={s.info} ziwei={s.ziwei} />
+          ))}
         </TabsContent>
         <TabsContent value="astrology" className="mt-8 animate-fade-up">
           <PreparingPanel hanja="星" title="서양 점성술 천궁도" description="출생 차트(행성 위치·하우스) 계산은 아직 구현되지 않았습니다. 준비되면 이곳에 표시됩니다." />
