@@ -41,17 +41,18 @@ export function analyzeByeongyak(inp: JudgementInput, pattern: PatternResult): J
     if (rank[next] > rank[highestUrgency]) highestUrgency = next;
   };
 
-  // 1. 격국 파격(病) 및 구응 약신(藥) 검사 (원국에 약신이 부재해도 도출)
+  // 1. 확정된 대표 격국(primary)의 파격(病) 및 구응 약신(藥)만 검사
   for (const risk of pattern.risks) {
     if (risk.breakers.length === 0) continue;
+    if (primaryPatternName !== null && risk.candidate !== primaryPatternName) continue;
+
     const isBroken = risk.conclusion.status === "computed" && risk.conclusion.value === "파격";
-    const isPrimary = primaryPatternName !== null && risk.candidate === primaryPatternName;
     const matchedCandidate = pattern.candidates.find((c) => c.name === risk.candidate);
     const rule = matchedCandidate ? BREAK_RULES[matchedCandidate.tenGod] : undefined;
 
     if (isBroken) {
       diseases.push(`${risk.candidate} 파격(${risk.problem})`);
-      raiseUrgency(isPrimary ? "높음" : "보통");
+      raiseUrgency("높음");
     } else {
       diseases.push(`${risk.candidate} 구응 구조(${risk.problem})`);
       raiseUrgency("낮음");
@@ -132,7 +133,7 @@ export function analyzeByeongyak(inp: JudgementInput, pattern: PatternResult): J
       problem,
       candidates,
     },
-    "격국 파격 구응 및 단일 오행 편중·독점 제어 분석",
+    "대표 격국 파격 구응 및 단일 오행 편중·독점 제어 분석",
     [
       {
         label: "병약 판정",
