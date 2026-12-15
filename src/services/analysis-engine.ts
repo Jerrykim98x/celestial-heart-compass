@@ -9,6 +9,7 @@ import {
 import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
 import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
+import { calculateReunionAnalysis, type ReunionAnalysisResult } from "@/lib/saju/reunion";
 import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
 import { generateAiOverview } from "@/functions/generate-ai-overview";
 
@@ -26,6 +27,7 @@ export interface AnalysisResult {
   ziwei: ZiweiAnalysisResult | null;
   astrology: AstrologyAnalysisResult | null;
   compatibility: SajuCompatibilityResult | null;
+  reunion: ReunionAnalysisResult | null;
   flow: SajuFlowResult | null;
   interpretation: null;
 }
@@ -143,16 +145,43 @@ export const localSajuEngine: AnalysisEngine = {
 
     const first = subjects[0];
     const second = subjects[1];
+    const isTwoPerson = request.kind === "couple" || request.kind === "reunion";
+
     const compatibility =
-      request.kind === "couple" && first?.saju && second?.saju
+      isTwoPerson && first?.saju && second?.saju
         ? calculateSajuCompatibility({ info: first.info, saju: first.saju }, { info: second.info, saju: second.saju })
         : null;
 
     const validSubjects = subjects.filter(
       (s): s is SubjectAnalysis & { saju: SajuChart } => s.saju !== null,
     );
-    const flow = validSubjects.length > 0 ? calculateSajuFlow(request.kind, validSubjects) : null;
-    const baseOverview = synthesizeOverview(request.kind, subjects, compatibility, flow);
+    const flowKind = request.kind === "personal" ? "personal" : "couple";
+    const flow = validSubjects.length > 0 ? calculateSajuFlow(flowKind, validSubjects) : null;
+
+    const reunion =
+      request.kind === "reunion" && first && second
+        ? calculateReunionAnalysis(
+            {
+              name: first.info.name,
+              timeUnknown: first.info.timeUnknown,
+              saju: first.saju,
+              ziwei: first.ziwei,
+              astrology: first.astrology,
+            },
+            {
+              name: second.info.name,
+              timeUnknown: second.info.timeUnknown,
+              saju: second.saju,
+              ziwei: second.ziwei,
+              astrology: second.astrology,
+            },
+            compatibility,
+            flow,
+            request.reunion,
+          )
+        : null;
+
+    const baseOverview = synthesizeOverview(request.kind, subjects, compatibility, flow, reunion);
 
     let overview = baseOverview;
     if (baseOverview) {
@@ -169,6 +198,24 @@ export const localSajuEngine: AnalysisEngine = {
                     dimensions: compatibility.dimensions,
                     highlights: compatibility.highlights,
                     cautions: compatibility.cautions,
+                  }
+                : null,
+              reunion: reunion
+                ? {
+                    reunionScore: reunion.reunionScore,
+                    bondPotentialScore: reunion.bondPotentialScore,
+                    contactAdjustment: reunion.contactAdjustment,
+                    grade: reunion.grade,
+                    contactStatus: reunion.contactStatus,
+                    contactStatusLabel: reunion.contactStatusLabel,
+                    contactStrategyHeadline: reunion.contactStrategyHeadline,
+                    breakupDiagnosis: reunion.breakupDiagnosis,
+                    dimensions: reunion.dimensions,
+                    topGoldenWindows: reunion.topGoldenWindows,
+                    cautionWindows: reunion.cautionWindows,
+                    yearlyOutlook: reunion.yearlyOutlook,
+                    highlights: reunion.highlights,
+                    cautions: reunion.cautions,
                   }
                 : null,
               flow: flow
@@ -203,6 +250,7 @@ export const localSajuEngine: AnalysisEngine = {
       ziwei: first?.ziwei ?? null,
       astrology: first?.astrology ?? null,
       compatibility,
+      reunion,
       flow,
       interpretation: null,
     };
