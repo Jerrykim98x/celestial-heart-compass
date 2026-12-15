@@ -1,10 +1,17 @@
 import { computed } from "../computed";
-import type { FiveElement } from "../types";
-import { EL_KO, KEY_KO, SOURCE, candidateFor, envelope, review, stemEl } from "./context";
+import type { Branch, FiveElement } from "../types";
+import { EL_KO, SOURCE, candidateFor, envelope, stemEl } from "./context";
 import type { JudgementInput } from "./context";
 import type { Judgement, TheoryResult } from "./types";
 
-/** Starting points stipulated by the user, NOT automatic useful gods. */
+const BRANCH_EL: Record<Branch, FiveElement> = {
+  寅: "wood", 卯: "wood", 辰: "earth",
+  巳: "fire", 午: "fire", 未: "earth",
+  申: "metal", 酉: "metal", 戌: "earth",
+  亥: "water", 子: "water", 丑: "earth",
+};
+
+/** 상극 대립 및 중재(통관) 오행 테이블 */
 export const BRIDGES: readonly { attacker: FiveElement; target: FiveElement; bridge: FiveElement }[] = [
   { attacker: "wood", target: "earth", bridge: "fire" },
   { attacker: "earth", target: "water", bridge: "metal" },
@@ -12,17 +19,95 @@ export const BRIDGES: readonly { attacker: FiveElement; target: FiveElement; bri
   { attacker: "fire", target: "metal", bridge: "earth" },
   { attacker: "metal", target: "wood", bridge: "water" },
 ];
+
+function countElements(inp: JudgementInput): Record<FiveElement, number> {
+  const counts: Record<FiveElement, number> = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
+  for (const { pillar } of inp.pillars) {
+    counts[stemEl(pillar.stem)] += 1;
+    counts[BRANCH_EL[pillar.branch]] += 1;
+  }
+  return counts;
+}
+
 export function analyzeTonggwan(inp: JudgementInput): Judgement<TheoryResult> {
-  const pairs = BRIDGES.flatMap((rule) => {
-    const a = inp.pillars.filter((p) => stemEl(p.pillar.stem) === rule.attacker);
-    const b = inp.pillars.filter((p) => stemEl(p.pillar.stem) === rule.target);
-    return a.length && b.length ? [{ rule, a, b }] : [];
-  });
-  const candidates = pairs.map(({ rule }) => candidateFor(inp, rule.bridge, `${EL_KO[rule.attacker]}·${EL_KO[rule.target]}의 극 관계를 연결할 ${EL_KO[rule.bridge]} 검토`, "사용자 확정 통관 출발 관계표"));
-  const complete = inp.includesHour;
-  const problem = pairs.length ? "천간에 극 관계가 확인됩니다. 양측의 실제 대립·막힘과 후보의 통근·투간·연결 가능성은 별도 검토합니다." : "확정된 천간에서 양측이 동시에 드러난 통관 대립 후보가 없습니다. 지장간의 유효 대립은 미확정입니다.";
-  return envelope(inp, { theory: "통관", needed: review<boolean>(complete ? "천간의 극 관계 유무만 확인했습니다. 지장간의 유효 대립·막힘이 확인되기 전 통관 필요성을 확정하지 않습니다." : "시주 미상: 전체 대립 구조를 확정하지 않습니다."), urgency: review("통관 긴급성 미확정"), problem, candidates }, "생극 관계의 대립·연결 검토 (필요 없는 통관용신은 부여하지 않음)", [
-    { label: "천간 대립 후보", finding: pairs.map(({ rule, a, b }) => `${EL_KO[rule.attacker]}(${a.map((p) => KEY_KO[p.key]).join("·")}) → ${EL_KO[rule.target]}(${b.map((p) => KEY_KO[p.key]).join("·")})`).join(" / ") || "없음", detail: "상극의 존재가 실제 대립의 강도나 통관 필요성의 확정은 아닙니다." },
-    { label: "연결 오행", finding: candidates.map((c) => `${EL_KO[c.element]}: 천간 ${c.presence.visible.length}, 지장간 ${c.presence.hidden.length}, 투간 ${c.presence.exposed.length}`).join(" / ") || "통관 후보 없음", detail: "부재한 후보는 명식에 있다고 채우지 않습니다. 합충 배합은 작용력 확정과 구분합니다." },
-  ], ["양측의 실제 작용·강도·위치와 매개 오행의 연결 가능성 검증 필요"], [SOURCE.principle]);
+  const counts = countElements(inp);
+
+  const activeClashes = BRIDGES.map((rule) => ({
+    rule,
+    attackerCount: counts[rule.attacker],
+    targetCount: counts[rule.target],
+    bridgeCount: counts[rule.bridge],
+  }))
+    .filter((c) => c.attackerCount >= 2 && c.targetCount >= 2)
+    .sort((a, b) => (b.attackerCount + b.targetCount) - (a.attackerCount + a.targetCount));
+
+  const unmediated = activeClashes.filter((c) => c.bridgeCount === 0);
+  const weakMediated = activeClashes.filter((c) => c.bridgeCount === 1);
+  const selfMediated = activeClashes.filter((c) => c.bridgeCount >= 2);
+
+  let neededValue = false;
+  let urgencyValue: "높음" | "보통" | "낮음" | "없음" = "없음";
+  let problem = "양대 세력이 팽팽하게 격돌하면서 통관이 부재한 구조가 확인되지 않습니다.";
+
+  const primaryClash = unmediated[0];
+  const secondaryClash = weakMediated[0];
+
+  if (primaryClash) {
+    const severe = primaryClash.attackerCount >= 3 && primaryClash.targetCount >= 3;
+    neededValue = true;
+    urgencyValue = severe ? "높음" : "보통";
+    problem = `${EL_KO[primaryClash.rule.attacker]}(${primaryClash.attackerCount}자)과 ${EL_KO[primaryClash.rule.target]}(${primaryClash.targetCount}자)이 대립하고 매개 오행 ${EL_KO[primaryClash.rule.bridge]}이 부재하여 통관이 필요합니다.`;
+  } else if (secondaryClash) {
+    neededValue = false;
+    urgencyValue = "낮음";
+    problem = `${EL_KO[secondaryClash.rule.attacker]}·${EL_KO[secondaryClash.rule.target]} 대립이 있으나 원국에 ${EL_KO[secondaryClash.rule.bridge]}(1자)이 일부 중재하고 있어 긴급성이 낮습니다.`;
+  } else if (selfMediated.length > 0) {
+    const first = selfMediated[0];
+    if (first) {
+      problem = `${EL_KO[first.rule.attacker]}(${first.attackerCount}자)과 ${EL_KO[first.rule.target]}(${first.targetCount}자)의 대립을 원국 내 ${EL_KO[first.rule.bridge]}(${first.bridgeCount}자)이 이미 자체 통관하고 있습니다.`;
+    }
+  }
+
+  const candidates = unmediated.map(({ rule, attackerCount, targetCount }) =>
+    candidateFor(
+      inp,
+      rule.bridge,
+      `${EL_KO[rule.attacker]}(${attackerCount}자)과 ${EL_KO[rule.target]}(${targetCount}자) 격돌을 연결하는 ${EL_KO[rule.bridge]} 통관용신`,
+      "자평진전 · 양대 세력 통관 기준",
+    ),
+  );
+
+  const basis = [problem];
+
+  return envelope(
+    inp,
+    {
+      theory: "통관",
+      needed: computed(neededValue, basis),
+      urgency: computed(urgencyValue, basis),
+      problem,
+      candidates,
+    },
+    "양대 세력(각 2자 이상) 격돌 및 매개 오행 부재 검사",
+    [
+      {
+        label: "통관 판정",
+        finding: `${neededValue ? "필요" : "불필요"} (긴급성: ${urgencyValue})`,
+        detail: problem,
+      },
+      {
+        label: "세력 대립 분석",
+        finding:
+          activeClashes
+            .map(
+              (c) =>
+                `${EL_KO[c.rule.attacker]}(${c.attackerCount}) vs ${EL_KO[c.rule.target]}(${c.targetCount}) → 매개 ${EL_KO[c.rule.bridge]}(${c.bridgeCount})`,
+            )
+            .join(" / ") || "강한 상극 대립 없음",
+        detail: "원국에 매개 오행이 이미 2자 이상 존재하면 자체 통관으로 보아 중복 부여하지 않습니다.",
+      },
+    ],
+    [],
+    [SOURCE.principle],
+  );
 }
