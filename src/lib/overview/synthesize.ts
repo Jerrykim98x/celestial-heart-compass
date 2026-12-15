@@ -24,6 +24,8 @@ export interface SystemSnapshotCard {
 
 export interface OverviewSynthesisResult {
   kind: ReportKind;
+  sourceMode: "ai" | "rule";
+  aiModel?: string;
   title: string;
   summary: string;
   keywords: string[];
@@ -103,7 +105,11 @@ function buildPersonalOverview(
 
   const keywords: string[] = [];
   if (sd) {
-    keywords.push(`${sd.dayPillar}일주`, sd.strengthText.split(" ")[0] ?? sd.strengthText, sd.patternText.split("(")[0] ?? sd.patternText);
+    keywords.push(
+      `${sd.dayPillar}일주`,
+      sd.strengthText.split(" ")[0] ?? sd.strengthText,
+      sd.patternText.split("(")[0] ?? sd.patternText,
+    );
     if (!sd.yongText.startsWith("유보")) keywords.push(`주용신 ${sd.yongText}`);
   }
   if (ziwei) {
@@ -142,9 +148,7 @@ function buildPersonalOverview(
     {
       system: "서양 점성술",
       hanja: "星",
-      badge: astrology
-        ? `${astrology.sunSign} · ${astrology.moonSign}`
-        : "천궁도 확인 필요",
+      badge: astrology ? `${astrology.sunSign} · ${astrology.moonSign}` : "천궁도 확인 필요",
       title: astrology
         ? `${ELEMENT_KO[astrology.dominantElement]} · ${MODALITY_KO[astrology.dominantModality]} 주도`
         : "천궁도 데이터 미확정",
@@ -268,6 +272,7 @@ function buildPersonalOverview(
 
   return {
     kind: "personal",
+    sourceMode: "rule",
     title,
     summary,
     keywords: [...new Set(keywords)].slice(0, 6),
@@ -434,6 +439,7 @@ function buildCoupleOverview(
 
   return {
     kind: "couple",
+    sourceMode: "rule",
     title,
     summary,
     keywords: [...new Set(keywords)].slice(0, 6),
