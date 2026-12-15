@@ -7,6 +7,7 @@ import { OrnamentDivider } from "@/components/ornaments/Ornaments";
 import { AnalysisPanel } from "@/components/report/AnalysisPanel";
 import { AstroChart } from "@/components/report/AstroChart";
 import { CompatibilityChart } from "@/components/report/CompatibilityChart";
+import { EngineCompatibilityPanel } from "@/components/report/EngineCompatibilityPanel";
 import { EngineSajuPanel } from "@/components/report/EngineSajuPanel";
 import { FlowTimeline } from "@/components/report/FlowTimeline";
 import { PreparingPanel } from "@/components/report/PreparingPanel";
@@ -67,9 +68,9 @@ function ReportPage() {
   return state.status === "sample" ? <SampleReport /> : <EngineReport result={state.result} />;
 }
 
-function ReportTabs({ children }: { children: ReactNode }) {
+function ReportTabs({ defaultTab = "saju", children }: { defaultTab?: AnalysisTabId; children: ReactNode }) {
   return (
-    <Tabs defaultValue="saju" className="mt-12">
+    <Tabs defaultValue={defaultTab} className="mt-12">
       <div className="sticky top-16 z-30 -mx-5 border-y border-border bg-ink/85 px-5 backdrop-blur-md md:top-20">
         <TabsList className="scrollbar-none h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
           {TABS.map((s) => (
@@ -109,6 +110,7 @@ function ReportActions() {
 function EngineReport({ result }: { result: AnalysisResult }) {
   const isCouple = result.kind === "couple";
   const names = result.subjects.map((s) => s.info.name).join(" × ");
+  const subjectInfos = result.subjects.map((s) => s.info);
 
   return (
     <div className="mx-auto max-w-6xl px-5">
@@ -120,7 +122,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신 조율 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
+          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·궁합 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
         </p>
       </header>
 
@@ -130,7 +132,7 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         ))}
       </div>
 
-      <ReportTabs>
+      <ReportTabs defaultTab={isCouple ? "compatibility" : "saju"}>
         <TabsContent value="overview" className="mt-8 animate-fade-up">
           <PreparingPanel hanja="總" title="종합 분석" description="세 가지 체계의 계산이 끝난 뒤, 계산 결과만을 근거로 한 종합 해석을 제공할 예정입니다." />
         </TabsContent>
@@ -147,7 +149,11 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         </TabsContent>
         <TabsContent value="compatibility" className="mt-8 animate-fade-up">
           {isCouple ? (
-            <PreparingPanel hanja="緣" title="연애 궁합" description="두 사람의 명식 계산이 완료된 뒤 궁합 분석을 제공할 예정입니다." />
+            result.compatibility ? (
+              <EngineCompatibilityPanel compatibility={result.compatibility} subjects={subjectInfos} />
+            ) : (
+              <PreparingPanel hanja="緣" title="연애 궁합" description="두 사람의 명식 중 한쪽 이상을 확정하지 못해 궁합을 산출할 수 없습니다. 출생정보를 확인해 주세요." />
+            )
           ) : (
             <PreparingPanel hanja="緣" title="연애 궁합" description="궁합은 두 사람의 출생정보가 필요합니다. 상대방 정보를 함께 입력해 주세요.">
               <Button asChild variant="gilded">
