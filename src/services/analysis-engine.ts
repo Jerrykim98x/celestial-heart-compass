@@ -209,6 +209,7 @@ export const localSajuEngine: AnalysisEngine = {
                     contactStatus: reunion.contactStatus,
                     contactStatusLabel: reunion.contactStatusLabel,
                     contactStrategyHeadline: reunion.contactStrategyHeadline,
+                    partnerInitiation: reunion.partnerInitiation,
                     breakupDiagnosis: reunion.breakupDiagnosis,
                     dimensions: reunion.dimensions,
                     topGoldenWindows: reunion.topGoldenWindows,
