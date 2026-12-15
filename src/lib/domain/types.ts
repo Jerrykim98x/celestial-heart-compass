@@ -1,6 +1,6 @@
 /**
- * Domain types shared by the UI, the (future) calculation engine and the (future) AI layer.
- * Keep these framework-agnostic so they can be reused by server functions and DB rows later.
+- Domain types shared by the UI, the (future) calculation engine and the (future) AI layer.
+- Keep these framework-agnostic so they can be reused by server functions and DB rows later.
  */
 
 export type Gender = "female" | "male";
@@ -21,9 +21,17 @@ export interface BirthInfo {
   birthPlaceId: string;
 }
 
-export type ReportKind = "personal" | "couple";
+export type ReunionContactStatus = "contacting" | "no_contact" | "sns_only" | "blocked";
 
-export type AnalysisTabId = "overview" | "saju" | "ziwei" | "astrology" | "compatibility" | "flow";
+export interface ReunionContext {
+  breakupYear?: number;
+  breakupMonth?: number;
+  contactStatus: ReunionContactStatus;
+}
+
+export type ReportKind = "personal" | "couple" | "reunion";
+
+export type AnalysisTabId = "overview" | "saju" | "ziwei" | "astrology" | "compatibility" | "reunion" | "flow";
 
 export interface AnalysisDetail {
   heading: string;
@@ -104,4 +112,5 @@ export interface FortuneReport {
 /** What the input pages hand to the report page. */
 export type AnalysisRequest =
   | { kind: "personal"; subjects: [BirthInfo] }
-  | { kind: "couple"; subjects: [BirthInfo, BirthInfo] };
+  | { kind: "couple"; subjects: [BirthInfo, BirthInfo] }
+  | { kind: "reunion"; subjects: [BirthInfo, BirthInfo]; reunion: ReunionContext };
