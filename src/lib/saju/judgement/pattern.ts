@@ -1,9 +1,16 @@
 import { computed } from "../computed";
 import { ROK, WOLGEOP, YANGIN } from "../tables/rok-in";
-import type { Computed, TenGod } from "../types";
-import { KEY_KO, SOURCE, envelope, tenGodOfStem } from "./context";
+import type { Branch, Computed, FiveElement, PillarKey, Stem, TenGod } from "../types";
+import { EL_KO, KEY_KO, SOURCE, envelope, rootsFor, stemEl, tenGodOfStem } from "./context";
 import type { JudgementInput } from "./context";
 import type { Judgement, PatternCandidate, PatternResult, PatternRisk } from "./types";
+
+const BRANCH_EL: Record<Branch, FiveElement> = {
+  寅: "wood", 卯: "wood", 辰: "earth",
+  巳: "fire", 午: "fire", 未: "earth",
+  申: "metal", 酉: "metal", 戌: "earth",
+  亥: "water", 子: "water", 丑: "earth",
+};
 
 const NAME: Partial<Record<TenGod, string>> = {
   정관: "정관격",
@@ -19,12 +26,60 @@ const NAME: Partial<Record<TenGod, string>> = {
 /** 자평진전 논용신성패 기준 파격·구응 대조 규칙 */
 export const BREAK_RULES: Partial<Record<TenGod, { breaks: TenGod[]; rescues: TenGod[]; note: string }>> = {
   정관: { breaks: ["상관"], rescues: ["정인", "편인"], note: "상관견관·인성 제상관 검토" },
+  편관: { breaks: ["정관"], rescues: ["식신", "정인", "편인"], note: "관살혼잡·식신제살·살인상생 검토" },
   정재: { breaks: ["비견", "겁재"], rescues: ["정관", "편관", "식신", "상관"], note: "비겁 쟁재·관살 제겁·식상 통관 검토" },
   편재: { breaks: ["비견", "겁재"], rescues: ["정관", "편관", "식신", "상관"], note: "비겁 쟁재·관살 제겁·식상 통관 검토" },
   정인: { breaks: ["정재", "편재"], rescues: ["비견", "겁재"], note: "재성 괴인·비겁 제재 검토" },
+  편인: { breaks: ["정재", "편재"], rescues: ["비견", "겁재"], note: "재성 괴인·비겁 제재 검토" },
   식신: { breaks: ["편인"], rescues: ["정재", "편재"], note: "효신탈식·재성 제효 검토" },
   상관: { breaks: ["정관"], rescues: ["정인", "편인", "정재", "편재"], note: "상관견관·상관패인·상관생재 검토" },
 };
+
+function countElementInPillars(inp: JudgementInput, target: FiveElement): number {
+  let count = 0;
+  for (const { pillar } of inp.pillars) {
+    if (stemEl(pillar.stem) === target) count += 1;
+    if (BRANCH_EL[pillar.branch] === target) count += 1;
+  }
+  return count;
+}
+
+/** 자평진전 택기중자(擇其重者): 지장간 역할(정기>중기>여기) + 원국 오행 세력/통근 + 합거 감점 */
+function scoreExposedCandidate(inp: JudgementInput, candidate: PatternCandidate): { score: number; note: string } {
+  const roleBase =
+    candidate.source === "본기 투출" ? 100
+      : candidate.source === "중기 투출" ? 60
+        : candidate.source === "여기 투출" ? 30
+          : 10;
+
+  const el = stemEl(candidate.stem);
+  const elCount = countElementInPillars(inp, el);
+  const elRoots = rootsFor(inp, el);
+  const mainRoots = elRoots.filter((r) => r.kind === "본기근").length;
+  const residualRoots = elRoots.length - mainRoots;
+
+  const monthDirectBonus = candidate.positions.includes("month") ? 10 : 0;
+  const multiExposeBonus = Math.max(0, candidate.positions.length - 1) * 8;
+
+  const allCombined =
+    candidate.positions.length > 0 &&
+    candidate.positions.every((pos: PillarKey) =>
+      inp.relations.some((r) => r.type === "천간합" && r.members.includes(pos)),
+    );
+  const combinePenalty = allCombined ? -15 : 0;
+
+  const score =
+    roleBase +
+    elCount * 10 +
+    mainRoots * 12 +
+    residualRoots * 4 +
+    monthDirectBonus +
+    multiExposeBonus +
+    combinePenalty;
+
+  const note = `${candidate.source}(${roleBase}) + ${EL_KO[el]} ${elCount}자·본기근 ${mainRoots}곳${allCombined ? " · 천간합 묶임(-15)" : ""} = ${score}점`;
+  return { score, note };
+}
 
 function resolveRiskConclusion(
   breakersCount: number,
@@ -53,8 +108,8 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
   const main = month.hidden.find((h) => h.role === "정기");
   if (!main) throw new Error("Month main qi required");
 
-  const candidates: PatternCandidate[] = [];
   const visible = inp.pillars.filter((p) => p.key !== "day");
+  const structuralCandidates: PatternCandidate[] = [];
 
   // 1. 건록격 · 양인격 · 월겁격 우선 판별
   const structural =
@@ -67,7 +122,7 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
           : null;
 
   if (structural) {
-    candidates.push({
+    structuralCandidates.push({
       name: structural,
       stem: main.stem,
       tenGod: tenGodOfStem(inp.dayStem, main.stem),
@@ -76,22 +131,30 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
     });
   }
 
-  // 2. 월령 지장간 투간(정기 → 중기 → 여기) 추출
-  for (const roleOrder of ["정기", "중기", "여기"] as const) {
-    for (const h of month.hidden.filter((item) => item.role === roleOrder)) {
-      const positions = visible.filter((p) => p.pillar.stem === h.stem).map((p) => p.key);
-      const god = tenGodOfStem(inp.dayStem, h.stem);
-      const name = NAME[god];
-      if (!positions.length || !name) continue;
-      candidates.push({
-        name,
-        stem: h.stem,
-        tenGod: god,
-        source: h.role === "정기" ? "본기 투출" : h.role === "중기" ? "중기 투출" : "여기 투출",
-        positions,
-      });
-    }
+  // 2. 월령 지장간 투간 후보 추출 후 택기중자(세력·통근·합거) 순으로 정렬
+  const exposedRaw: PatternCandidate[] = [];
+  for (const h of month.hidden) {
+    const positions = visible.filter((p) => p.pillar.stem === h.stem).map((p) => p.key);
+    const god = tenGodOfStem(inp.dayStem, h.stem);
+    const name = NAME[god];
+    if (!positions.length || !name) continue;
+    exposedRaw.push({
+      name,
+      stem: h.stem,
+      tenGod: god,
+      source: h.role === "정기" ? "본기 투출" : h.role === "중기" ? "중기 투출" : "여기 투출",
+      positions,
+    });
   }
+
+  const scoredExposed = exposedRaw
+    .map((candidate) => ({ candidate, ...scoreExposedCandidate(inp, candidate) }))
+    .sort((a, b) => b.score - a.score);
+
+  const candidates: PatternCandidate[] = [
+    ...structuralCandidates,
+    ...scoredExposed.map((s) => s.candidate),
+  ];
 
   // 3. 투간이 없으면 월령 본기 취용
   if (!candidates.length) {
@@ -108,29 +171,31 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
     }
   }
 
-  // 자평진전 기준 대표 격국 확정: 건록/양인/월겁 우선 → 투출 후보 → 본기 취용
+  // 대표 격국 확정: 건록/양인/월겁 우선 → 택기중자 1순위 투출 후보 → 본기 취용
   const chosenCandidate = candidates[0] ?? null;
+  const rankNotes = scoredExposed.map((s) => `${s.candidate.name}(${s.candidate.stem}): ${s.note}`);
 
-  const risks: PatternRisk[] = candidates.flatMap((c) => {
-    const rule = BREAK_RULES[c.tenGod];
-    if (!rule) return [];
-    const entries = visible.map((p) => ({
-      key: p.key,
-      stem: p.pillar.stem,
-      tenGod: tenGodOfStem(inp.dayStem, p.pillar.stem),
-    }));
-    const breakers = entries.filter((p) => rule.breaks.includes(p.tenGod));
-    const rescuers = entries.filter((p) => rule.rescues.includes(p.tenGod));
-    return [
-      {
-        candidate: c.name,
+  // 파격·구응 검사는 확정된 대표 격국(chosenCandidate)에 대해서만 수행
+  const risks: PatternRisk[] = [];
+  if (chosenCandidate) {
+    const rule = BREAK_RULES[chosenCandidate.tenGod];
+    if (rule) {
+      const entries = visible.map((p) => ({
+        key: p.key,
+        stem: p.pillar.stem,
+        tenGod: tenGodOfStem(inp.dayStem, p.pillar.stem),
+      }));
+      const breakers = entries.filter((p) => rule.breaks.includes(p.tenGod));
+      const rescuers = entries.filter((p) => rule.rescues.includes(p.tenGod));
+      risks.push({
+        candidate: chosenCandidate.name,
         problem: rule.note,
         breakers,
         rescuers,
         conclusion: resolveRiskConclusion(breakers.length, rescuers.length),
-      },
-    ];
-  });
+      });
+    }
+  }
 
   const monthRelations = inp.relations.filter((r) => r.members.includes("month"));
   const changes = monthRelations.some((r) => r.type === "삼합" || r.type === "방합");
@@ -154,7 +219,8 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
 
   const primary: Computed<string> = chosenCandidate
     ? computed<string>(chosenCandidate.name, [
-        `자평진전 기준 격국 '${chosenCandidate.name}' 확정 (근거: ${chosenCandidate.source}, 천간 ${chosenCandidate.stem}/${chosenCandidate.tenGod})`,
+        `자평진전 택기중자 기준 '${chosenCandidate.name}' 확정 (${chosenCandidate.source}, ${chosenCandidate.stem}/${chosenCandidate.tenGod})`,
+        ...rankNotes,
         `격국 상태: ${status}`,
       ])
     : {
@@ -166,14 +232,12 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
   return envelope(
     inp,
     { status, primary, candidates, risks, monthRelations },
-    "자평진전 · 월령 취격·용신 변화 (고전의 용신은 월령의 격신이며 최종 조절 용신과 구분)",
+    "자평진전 · 월령 취격·택기중자(세력·통근·합거 비교)",
     [
       {
         label: "확정 격국",
         finding: chosenCandidate ? `${chosenCandidate.name} (${status})` : "판정 보류",
-        detail: chosenCandidate
-          ? `${chosenCandidate.source} · 기준 십성 ${chosenCandidate.tenGod}`
-          : "격국 후보 없음",
+        detail: rankNotes.join(" / ") || (chosenCandidate ? `${chosenCandidate.source} · 기준 십성 ${chosenCandidate.tenGod}` : "격국 후보 없음"),
       },
       {
         label: "월령",
@@ -190,22 +254,22 @@ export function analyzePattern(inp: JudgementInput): Judgement<PatternResult> {
         finding:
           candidates
             .map(
-              (c) =>
-                `${c.name}(${c.stem}, ${c.source}${c.positions.length ? `, ${c.positions.map((p) => KEY_KO[p]).join("·")}` : ""})`,
+              (c, idx) =>
+                `${idx + 1}순위 ${c.name}(${c.stem}, ${c.source}${c.positions.length ? `, ${c.positions.map((p) => KEY_KO[p]).join("·")}` : ""})`,
             )
             .join(" / ") || "확인된 후보 없음",
-        detail: "우선순위에 따라 격국 후보를 정렬했습니다.",
+        detail: "복수 투출 시 역할·원국 세력·본기근·천간합 묶임을 비교해 1순위를 확정했습니다.",
       },
       {
         label: "성패·구응",
         finding:
           risks
             .map((r) => {
-              const verdictText = r.conclusion.status === "computed" ? r.conclusion.value : "무충돌·검토";
+              const verdictText = r.conclusion.status === "computed" ? r.conclusion.value : "무충돌·성립";
               return `${r.candidate}: ${verdictText} (파격 ${r.breakers.map((p) => p.tenGod).join("·") || "없음"}, 구응 ${r.rescuers.map((p) => p.tenGod).join("·") || "없음"})`;
             })
             .join(" / ") || "개별 상신 검토 필요",
-        detail: "파격 유발 요소와 구응 천간 유무를 대조해 성패를 판정했습니다.",
+        detail: "확정된 대표 격국을 기준으로 파격·구응 여부를 판정했습니다.",
       },
       {
         label: "변격",
