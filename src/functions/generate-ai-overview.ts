@@ -84,14 +84,15 @@ async function callGeminiModel(
   const timer = setTimeout(() => controller.abort(), 25_000);
 
   const generationConfig: Record<string, unknown> = {
-    temperature: 0.65,
-    maxOutputTokens: 3072,
+    maxOutputTokens: 8192,
     responseMimeType: "application/json",
     responseSchema: RESPONSE_SCHEMA,
   };
 
-  if (model.includes("2.5")) {
-    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  if (model.startsWith("gemini-4")) {
+    generationConfig.thinkingConfig = { thinkingLevel: "low" };
+  } else {
+    generationConfig.temperature = 0.65;
   }
 
   try {
@@ -189,8 +190,8 @@ export const generateAiOverview = createServerFn({ method: "POST" })
 
     const customModel = readServerEnv("GEMINI_MODEL")?.trim();
     const candidateModels = customModel
-      ? [customModel, "gemini-2.5-flash"]
-      : ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      ? [customModel, "gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+      : ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
 
     const payloadText = JSON.stringify({
       kind: baseOverview.kind,
