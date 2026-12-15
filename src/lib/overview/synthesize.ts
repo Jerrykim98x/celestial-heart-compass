@@ -617,20 +617,22 @@ function buildReunionOverview(
   const sdA = digestSaju(first.saju);
   const sdB = digestSaju(second.saju);
   const topWin = reunion?.topGoldenWindows[0];
+  const init = reunion?.partnerInitiation;
 
   const keywords: string[] = [];
   if (reunion) {
-    keywords.push(`재회 지수 ${reunion.reunionScore}점`, `현재 ${reunion.contactStatusLabel}`);
+    keywords.push(`재회 지수 ${reunion.reunionScore}점`);
+    if (init) keywords.push(`상대 선연락 ${init.probability}%`);
+    keywords.push(`현재 ${reunion.contactStatusLabel}`);
     if (topWin) keywords.push(`골든타임 ${topWin.label}`);
   }
   if (sdA && sdB) keywords.push(`${sdA.dayPillar} × ${sdB.dayPillar}`);
-  if (compatibility) keywords.push(`원국 궁합 ${compatibility.score}점`);
 
   const snapshots: SystemSnapshotCard[] = [
     {
       system: "사주팔자",
       hanja: "四柱",
-      badge: reunion ? `재회 ${reunion.reunionScore}점 · 잠재력 ${reunion.bondPotentialScore}점` : "재회 분석",
+      badge: reunion ? `재회 ${reunion.reunionScore}점 · 선연락 ${init?.probability ?? 0}%` : "재회 분석",
       title: sdA && sdB ? `${sdA.dayPillar}일주 × ${sdB.dayPillar}일주` : "사주 재회 교차",
       body: reunion?.summary ?? "두 사람의 원국 결속력과 향후 월운·세운 흐름을 종합했습니다.",
     },
@@ -660,7 +662,7 @@ function buildReunionOverview(
           : "원소 조합",
       body:
         first.astrology && second.astrology
-          ? `두 사람의 달 별자리와 금성 배치를 통해 이별 후 상대방이 감정을 정리하고 다시 마음을 여는 방식을 분석했습니다.`
+          ? "두 사람의 달 별자리와 금성 배치를 통해 이별 후 상대방이 감정을 정리하고 다시 마음을 여는 방식을 분석했습니다."
           : "천궁도 확정치를 바탕으로 두 사람의 정서적 회복 속도를 살펴봅니다.",
     },
   ];
@@ -670,7 +672,7 @@ function buildReunionOverview(
       category: "재회 · 총평",
       heading: "두 사람 사이에 남아 있는 인연의 힘과 재회 가능성",
       oneLiner: reunion
-        ? `명리·점성 잠재력 ${reunion.bondPotentialScore}점에 현재 '${reunion.contactStatusLabel}' 상태를 반영한 종합 재회 지수는 ${reunion.reunionScore}점(${reunion.grade})입니다.`
+        ? `종합 재회 지수는 ${reunion.reunionScore}점(${reunion.grade})이며, ${second.info.name}님 쪽 선연락 가능성은 ${init?.probability ?? 0}%입니다.`
         : "두 사람의 원국 결속력과 향후 운의 흐름을 기준으로 재회 가능성을 진단합니다.",
       body: [
         reunion?.summary ??
@@ -681,27 +683,26 @@ function buildReunionOverview(
       ].join(" "),
       checkpoints: [
         reunion ? `재회 종합 판정: ${reunion.reunionScore}점 (${reunion.grade})` : "재회 종합 판정: 인연 결속력 기반 진단",
-        reunion?.highlights[0] ?? "핵심 동력: 원국 일주 및 오행 보완에 따른 깊은 정서적 연결감",
+        init ? `상대 선연락 가능성: ${init.probability}% (${init.level} · ${init.whoMovesFirst})` : "상대 발신 성향: 타이밍 조율형",
         reunion?.cautions[0] ?? "주의 지점: 성급한 감정 확인보다 냉각기와 타이밍 조율이 우선",
       ],
       advice: reunion?.contactGuidance ?? "조급함을 내려놓고 두 사람 사이의 감정 온도가 안정되는 시점을 기다려 움직이세요.",
     },
     {
       category: "상대방 · 심리",
-      heading: "이별 이후 상대방의 내면 온도와 미련 방식",
-      oneLiner: `${second.info.name}님은 겉으로는 단호하거나 담담해 보여도, 혼자 있는 시간에 지난 기억을 되짚는 성향이 있습니다.`,
+      heading: "상대방의 내면 온도와 먼저 연락 올 가능성",
+      oneLiner: init?.headline ?? `${second.info.name}님은 혼자 있는 시간에 지난 기억을 되짚는 성향이 있습니다.`,
       body: [
+        init?.summary ??
+          `${second.info.name}님은 이별 직후 감정적 부담을 피하기 위해 일단 거리를 두고 마음을 추스르는 방식을 택합니다.`,
         sdB
           ? `${second.info.name}님은 ${sdB.dayPillar}일주의 ${sdB.strengthText} 기질을 바탕으로 감정 기복을 겉으로 쉽게 드러내기보다 스스로 정리하려는 방어기제가 먼저 작동합니다.`
-          : `${second.info.name}님은 이별 직후 감정적 부담을 피하기 위해 일단 거리를 두고 마음을 추스르는 방식을 택합니다.`,
-        second.astrology
-          ? `점성술상 달 별자리(${second.astrology.moonSign})의 정서 패턴을 보면, 상대가 먼저 감정적으로 매달리거나 압박할수록 방어벽이 높아지는 반면, 시간이 지나 긴장이 풀렸을 때 좋았던 기억이 서서히 떠오르는 편입니다.`
-          : "상대의 자존심과 감정을 존중하며 여유를 줄수록 오히려 경계심이 풀리고 대화를 받아들일 여지가 생깁니다.",
+          : "상대의 자존심과 감정을 존중하며 여유를 줄수록 경계심이 풀리고 대화를 받아들일 여지가 생깁니다.",
       ].join(" "),
       checkpoints: [
-        `상대 성향: ${sdB ? `${sdB.strengthText} · ${sdB.patternText}` : "자존심과 신중함을 중시하는 내면 구조"}`,
-        "방어기제: 이별 직후에는 감정 피로를 피하려 차갑게 선을 긋거나 침묵으로 자신을 보호함",
-        "마음이 열리는 조건: 다그침 없는 담백한 태도와 변한 모습을 행동으로 보여줄 때",
+        init ? `상대 선연락 확률: ${init.probability}% (${init.tendencyLabel})` : "상대 발신 성향: 신중형",
+        init?.drivers[0] ? `먼저 움직일 요인: ${init.drivers[0]}` : "먼저 움직일 요인: 정서적 빈자리와 미련",
+        init?.blockers[0] ? `망설이는 요인: ${init.blockers[0]}` : "망설이는 요인: 자존심과 거절에 대한 부담",
       ],
       advice: "상대의 침묵이나 차가운 반응을 곧장 완전한 무관심으로 단정 짓지 말고, 감정을 소화할 시간을 충분히 허락해 주세요.",
     },
@@ -737,16 +738,25 @@ function buildReunionOverview(
               .map((w) => `${w.label}(${w.monthPillar})`)
               .join(", ")} 구간에 양측 배우자궁 합동과 용신 지원 기운이 집중됩니다.`
           : "양측 배우자궁이 합으로 열리는 시기에 자연스러운 연락이나 재회 계기가 만들어질 가능성이 높습니다.",
+        init?.likelyMonths[0]
+          ? `특히 ${second.info.name}님 쪽에서 먼저 안부를 떠올리거나 신호를 보내기 쉬운 시기는 ${init.likelyMonths
+              .map((m) => `${m.label}(${m.monthPillar})`)
+              .join(", ")}입니다.`
+          : null,
         reunion?.cautionWindows.length
           ? `반면 ${reunion.cautionWindows.map((w) => w.label).join(", ")}처럼 충·형 기운이 스치는 달에는 감정 오해가 커지기 쉬우므로 무리한 결판이나 감정적 연락을 피하는 것이 안전합니다.`
           : "상승 월운 전까지는 조급하게 결과를 내려 하지 말고 컨디션과 일상을 단단히 다져두는 것이 유리합니다.",
-      ].join(" "),
+      ]
+        .filter(Boolean)
+        .join(" "),
       checkpoints: [
-        topWin ? `최우선 골든타임: ${topWin.label} (${topWin.monthPillar}) — ${topWin.reasons[0]}` : "최우선 타이밍: 배우자궁 합동 월운",
+        topWin ? `공동 골든타임: ${topWin.label} (${topWin.monthPillar}) — ${topWin.reasons[0]}` : "공동 골든타임: 배우자궁 합동 월운",
+        init?.likelyMonths[0]
+          ? `상대 발신 유력 시기: ${init.likelyMonths[0].label} (${init.likelyMonths[0].monthPillar}) — ${init.likelyMonths[0].reason}`
+          : "상대 발신 유력 시기: 표현 기운 유입 월운",
         reunion?.yearlyOutlook[0]
           ? `3년 장기 흐름: ${reunion.yearlyOutlook.map((y) => `${y.year}년(${y.score}점)`).join(" → ")}`
           : "중장기 흐름: 향후 3년 세운 리듬에 맞춘 단계적 회복",
-        "타이밍 원칙: 주의 구간에는 침묵·회복에 집중하고, 골든타임에 가볍고 밝은 톤으로 접점 만들기",
       ],
       advice: topWin
         ? `${topWin.label} 전후를 목표로 감정 정리와 자기 관리 루틴을 완성해 두면, 재접촉 시 훨씬 매력적이고 안정된 인상을 줄 수 있습니다.`
@@ -754,15 +764,17 @@ function buildReunionOverview(
     },
     {
       category: "연락 · 전략",
-      heading: `현재 '${reunion?.contactStatusLabel ?? "관계"}' 상태 맞춤 연락·재접촉 실전법`,
-      oneLiner: reunion?.contactStrategyHeadline ?? "상대에게 부담을 주지 않는 담백한 온도 유지가 재접촉의 핵심입니다.",
+      heading: `현재 '${reunion?.contactStatusLabel ?? "관계"}' 상태 맞춤 연락·주도권 전략`,
+      oneLiner: init
+        ? `${init.whoMovesFirst} 전략 — ${reunion?.contactStrategyHeadline ?? "담백한 온도 유지가 핵심입니다."}`
+        : reunion?.contactStrategyHeadline ?? "상대에게 부담을 주지 않는 담백한 온도 유지가 재접촉의 핵심입니다.",
       body: [
         reunion?.contactGuidance ??
           "재접촉의 성패는 얼마나 길고 절절한 메시지를 보내느냐가 아니라, 상대가 답장할 때 심리적 압박을 느끼지 않도록 얼마나 가볍고 성숙하게 문을 여느냐에 달려 있습니다.",
         "장문의 사과문이나 '나를 아직 생각하느냐' 같은 확인성 질문은 상대의 방어기제를 즉시 자극합니다. 안부를 물을 때는 공통 관심사나 가벼운 일상 소재로 짧게 건네고, 답장 속도와 톤에 맞춰 한 박자 여유 있게 대화 온도를 높여가세요.",
       ].join(" "),
       checkpoints: [
-        `현재 상태 기준: ${reunion?.contactStatusLabel ?? "현재 관계"} 단계에 맞는 거리 조절 필수`,
+        `주도권 판정: ${init?.whoMovesFirst ?? "쌍방 타이밍 조율형"} (상대 선연락 가능성 ${init?.probability ?? 50}%)`,
         "피해야 할 행동: 새벽 감정적 장문 연락, SNS 간접 저격, 지인을 통한 떠보기 및 우회 접촉",
         "통하는 접근법: 담백하고 짧은 안부 → 상대 반응 온도 확인 → 부담 없는 짧은 만남 제안 순",
       ],
@@ -794,6 +806,15 @@ function buildReunionOverview(
             note: `잠재력 ${reunion.bondPotentialScore}점 · 현재 ${reunion.contactStatusLabel}(${
               reunion.contactAdjustment >= 0 ? `+${reunion.contactAdjustment}` : reunion.contactAdjustment
             }점)`,
+          },
+          {
+            label: "상대방 선연락 가능성",
+            value: `${reunion.partnerInitiation.probability}% (${reunion.partnerInitiation.level})`,
+            note: `${reunion.partnerInitiation.whoMovesFirst}${
+              reunion.partnerInitiation.likelyMonths[0]
+                ? ` · 유력 ${reunion.partnerInitiation.likelyMonths[0].label}`
+                : ""
+            }`,
           },
           {
             label: "최우선 재접촉 골든타임",
