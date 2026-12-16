@@ -9,6 +9,7 @@ import { AstroChart } from "@/components/report/AstroChart";
 import { CompatibilityChart } from "@/components/report/CompatibilityChart";
 import { EngineAstrologyPanel } from "@/components/report/EngineAstrologyPanel";
 import { EngineCompatibilityPanel } from "@/components/report/EngineCompatibilityPanel";
+import { EngineDestinyPanel } from "@/components/report/EngineDestinyPanel";
 import { EngineFlowPanel } from "@/components/report/EngineFlowPanel";
 import { EngineOverviewPanel } from "@/components/report/EngineOverviewPanel";
 import { EngineReunionPanel } from "@/components/report/EngineReunionPanel";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/report")({
   head: () => ({
     meta: [
       { title: "운세 리포트 — 운명서고" },
-      { name: "description", content: "종합 분석, 사주팔자, 자미두수, 서양 점성술, 연애 궁합, 재회운, 미래의 관계 흐름을 한 권의 리포트로." },
+      { name: "description", content: "종합 분석, 솔로 인연운, 재회운, 사주팔자, 자미두수, 서양 점성술, 연애 궁합, 미래의 관계 흐름을 한 권의 리포트로." },
       { property: "og:title", content: "운세 리포트 — 운명서고" },
       { property: "og:description", content: "세 가지 운명의 언어로 정리한 나와 인연의 통합 리포트." },
       { property: "og:type", content: "website" },
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/report")({
 
 const TABS: { id: AnalysisTabId; label: string; hanja: string }[] = [
   { id: "overview", label: "종합 분석", hanja: "總" },
+  { id: "destiny", label: "인연운", hanja: "逢" },
   { id: "reunion", label: "재회운", hanja: "再" },
   { id: "saju", label: "사주팔자", hanja: "四柱" },
   { id: "ziwei", label: "자미두수", hanja: "紫微" },
@@ -105,6 +107,9 @@ function ReportActions() {
         </Link>
       </Button>
       <Button asChild variant="gilded" size="xl">
+        <Link to="/destiny">솔로 인연운 보기</Link>
+      </Button>
+      <Button asChild variant="gilded" size="xl">
         <Link to="/reunion">재회운 분석하기</Link>
       </Button>
       <Button asChild variant="gold" size="xl">
@@ -117,30 +122,44 @@ function ReportActions() {
 /* ---------- Real engine output ---------- */
 
 function EngineReport({ result }: { result: AnalysisResult }) {
+  const isDestiny = result.kind === "destiny";
   const isReunion = result.kind === "reunion";
   const isTwoPerson = result.kind === "couple" || isReunion;
   const names = result.subjects.map((s) => s.info.name).join(" × ");
   const subjectInfos = result.subjects.map((s) => s.info);
+  const firstSubject = subjectInfos[0];
 
-  const reportHeadline = isReunion
-    ? `${names}의 재회 인연 기록`
-    : isTwoPerson
-      ? `${names}의 인연 기록`
-      : `${names}님의 운명 기록`;
+  const reportHeadline = isDestiny
+    ? `${names}님의 솔로 인연운 기록`
+    : isReunion
+      ? `${names}의 재회 인연 기록`
+      : isTwoPerson
+        ? `${names}의 인연 기록`
+        : `${names}님의 운명 기록`;
+
+  const reportKicker = isDestiny ? "Destiny Report" : isReunion ? "Reunion Report" : "Fortune Report";
+
+  const defaultTab: AnalysisTabId = isDestiny
+    ? "destiny"
+    : result.overview
+      ? "overview"
+      : isReunion
+        ? "reunion"
+        : isTwoPerson
+          ? "compatibility"
+          : "saju";
 
   return (
     <div className="mx-auto max-w-6xl px-5">
       <header className="pb-10 pt-14 text-center md:pt-20">
-        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">
-          {isReunion ? "Reunion Report" : "Fortune Report"}
-        </p>
+        <p className="font-display text-sm uppercase tracking-[0.35em] text-primary">{reportKicker}</p>
         <h1 className="mx-auto mt-4 max-w-3xl text-2xl font-semibold leading-snug text-foreground sm:text-4xl">
           {reportHeadline}
         </h1>
         <OrnamentDivider className="mt-6" />
         <p className="mx-auto mt-6 flex max-w-xl items-start gap-2 rounded-sm border border-primary/30 px-4 py-3 text-left text-xs leading-relaxed text-gold-soft">
           <Info className="mt-0.5 size-4 shrink-0" />
-          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·자미두수·서양 점성술·궁합·재회운·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
+          명식·지장간·십성·오행·합충형파해·대운·세운과 신강신약·격국·용신·자미두수·서양 점성술·인연운·궁합·재회운·흐름 결과는 입력된 출생정보와 확정된 판정 규칙으로 산출한 결과입니다.
         </p>
       </header>
 
@@ -150,12 +169,27 @@ function EngineReport({ result }: { result: AnalysisResult }) {
         ))}
       </div>
 
-      <ReportTabs defaultTab={result.overview ? "overview" : isReunion ? "reunion" : isTwoPerson ? "compatibility" : "saju"}>
+      <ReportTabs defaultTab={defaultTab}>
         <TabsContent value="overview" className="mt-8 animate-fade-up">
           {result.overview ? (
             <EngineOverviewPanel overview={result.overview} />
           ) : (
             <PreparingPanel hanja="總" title="종합 분석" description="출생정보를 확정하지 못해 종합 분석을 생성할 수 없습니다. 입력을 다시 확인해 주세요." />
+          )}
+        </TabsContent>
+        <TabsContent value="destiny" className="mt-8 animate-fade-up">
+          {!isTwoPerson && result.destiny && firstSubject ? (
+            <EngineDestinyPanel destiny={result.destiny} subject={firstSubject} />
+          ) : (
+            <PreparingPanel
+              hanja="逢"
+              title="솔로 인연운"
+              description="솔로 인연운은 개인 출생정보를 입력하면 향후 12개월 인연 골든타임과 확률 높은 만남 장소 TOP 4를 바로 진단합니다."
+            >
+              <Button asChild variant="gilded">
+                <Link to="/destiny">솔로 인연운 분석하러 가기</Link>
+              </Button>
+            </PreparingPanel>
           )}
         </TabsContent>
         <TabsContent value="reunion" className="mt-8 animate-fade-up">
@@ -259,6 +293,17 @@ function SampleReport() {
             <AnalysisPanel section={s} visual={visuals[s.id]} />
           </TabsContent>
         ))}
+        <TabsContent value="destiny" className="mt-8 animate-fade-up">
+          <PreparingPanel
+            hanja="逢"
+            title="솔로 인연운"
+            description="출생정보를 입력하면 향후 12개월 인연 골든타임과 어디서 만날 확률이 높은지 바로 확인할 수 있습니다."
+          >
+            <Button asChild variant="gilded">
+              <Link to="/destiny">솔로 인연운 분석하러 가기</Link>
+            </Button>
+          </PreparingPanel>
+        </TabsContent>
         <TabsContent value="reunion" className="mt-8 animate-fade-up">
           <PreparingPanel
             hanja="再"
