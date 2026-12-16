@@ -195,11 +195,6 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/80">
-          {isAi
-            ? `계산 엔진이 도출한 확정 수치만을 근거로 AI(${overview.aiModel ?? "Gemini"})가 풀어낸 해석입니다.`
-            : "계산 엔진이 도출한 확정 수치만을 근거로 정리한 해석입니다."}
-        </p>
       </aside>
     </article>
   );
