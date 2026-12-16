@@ -1,6 +1,13 @@
 import { useState } from "react";
 import type { OverviewSynthesisResult, RichOverviewSection } from "@/lib/overview/synthesize";
 
+const REPORT_SUBTITLE: Record<string, string> = {
+  personal: "종합 인생 심층 리포트",
+  couple: "인연 궁합 심층 리포트",
+  reunion: "재회운 심층 리포트",
+  destiny: "솔로 인연운 심층 리포트",
+};
+
 function splitIntoParagraphs(text: string): string[] {
   const sentences = text
     .split(/(?<=[.!?。])\s+/)
@@ -19,9 +26,9 @@ function splitIntoParagraphs(text: string): string[] {
 }
 
 export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisResult }) {
-  const isAi = overview?.sourceMode === "ai";
   const keywords = Array.isArray(overview?.keywords) ? overview.keywords : [];
   const evidence = Array.isArray(overview?.evidence) ? overview.evidence : [];
+  const subtitle = REPORT_SUBTITLE[overview?.kind] ?? "종합 심층 리포트";
 
   const sections: RichOverviewSection[] =
     Array.isArray(overview?.sections) && overview.sections.length > 0
@@ -45,29 +52,17 @@ export function EngineOverviewPanel({ overview }: { overview: OverviewSynthesisR
   return (
     <article className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-6">
-        {/* 1. 한눈에 보는 인생 총평 카드 */}
+        {/* 1. 한눈에 보는 총평 카드 */}
         <header className="panel frame-corners rounded-sm p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-4">
-              <span className="hidden size-12 shrink-0 place-items-center border border-primary/50 font-serif text-lg text-primary sm:grid">
-                總
-              </span>
-              <div>
-                <p className="text-xs tracking-[0.25em] text-primary">종합 인생 심층 리포트</p>
-                <h2 className="mt-1.5 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
-                  {overview.title}
-                </h2>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] text-gold-soft">
-                {isAi ? "AI 심층 통합 해석" : "기본 통합 해석"}
-              </span>
-              {!isAi && overview.fallbackReason && (
-                <span className="max-w-xs text-right text-[11px] leading-snug text-muted-foreground">
-                  {overview.fallbackReason}
-                </span>
-              )}
+          <div className="flex items-start gap-4">
+            <span className="hidden size-12 shrink-0 place-items-center border border-primary/50 font-serif text-lg text-primary sm:grid">
+              總
+            </span>
+            <div>
+              <p className="text-xs tracking-[0.25em] text-primary">{subtitle}</p>
+              <h2 className="mt-1.5 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
+                {overview.title}
+              </h2>
             </div>
           </div>
 
