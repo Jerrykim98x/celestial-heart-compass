@@ -8,6 +8,7 @@ import {
 } from "@/lib/overview/synthesize";
 import { calculateSajuChart, type SajuChart } from "@/lib/saju";
 import { calculateSajuCompatibility, type SajuCompatibilityResult } from "@/lib/saju/compatibility";
+import { calculateDestinyAnalysis, type DestinyAnalysisResult } from "@/lib/saju/destiny";
 import { calculateSajuFlow, type SajuFlowResult } from "@/lib/saju/flow";
 import { calculateReunionAnalysis, type ReunionAnalysisResult } from "@/lib/saju/reunion";
 import { calculateZiweiChart, type ZiweiAnalysisResult } from "@/lib/ziwei/engine";
@@ -28,6 +29,7 @@ export interface AnalysisResult {
   astrology: AstrologyAnalysisResult | null;
   compatibility: SajuCompatibilityResult | null;
   reunion: ReunionAnalysisResult | null;
+  destiny: DestinyAnalysisResult | null;
   flow: SajuFlowResult | null;
   interpretation: null;
 }
@@ -155,8 +157,21 @@ export const localSajuEngine: AnalysisEngine = {
     const validSubjects = subjects.filter(
       (s): s is SubjectAnalysis & { saju: SajuChart } => s.saju !== null,
     );
-    const flowKind = request.kind === "personal" ? "personal" : "couple";
+    const flowKind = isTwoPerson ? "couple" : "personal";
     const flow = validSubjects.length > 0 ? calculateSajuFlow(flowKind, validSubjects) : null;
+
+    const destiny =
+      !isTwoPerson && first
+        ? calculateDestinyAnalysis(
+            {
+              info: first.info,
+              saju: first.saju,
+              ziwei: first.ziwei,
+              astrology: first.astrology,
+            },
+            flow,
+          )
+        : null;
 
     const reunion =
       request.kind === "reunion" && first && second
@@ -181,7 +196,7 @@ export const localSajuEngine: AnalysisEngine = {
           )
         : null;
 
-    const baseOverview = synthesizeOverview(request.kind, subjects, compatibility, flow, reunion);
+    const baseOverview = synthesizeOverview(request.kind, subjects, compatibility, flow, reunion, destiny);
 
     let overview = baseOverview;
     if (baseOverview) {
@@ -198,6 +213,23 @@ export const localSajuEngine: AnalysisEngine = {
                     dimensions: compatibility.dimensions,
                     highlights: compatibility.highlights,
                     cautions: compatibility.cautions,
+                  }
+                : null,
+              destiny: destiny
+                ? {
+                    entryScore: destiny.entryScore,
+                    grade: destiny.grade,
+                    spouseStarLabel: destiny.spouseStarLabel,
+                    spouseStarElementKo: destiny.spouseStarElementKo,
+                    peachBlossomBranch: destiny.peachBlossomBranch,
+                    travelStarBranch: destiny.travelStarBranch,
+                    topGoldenWindows: destiny.topGoldenWindows,
+                    cautionWindows: destiny.cautionWindows,
+                    yearlyOutlook: destiny.yearlyOutlook,
+                    meetingChannels: destiny.meetingChannels,
+                    partnerProfile: destiny.partnerProfile,
+                    highlights: destiny.highlights,
+                    cautions: destiny.cautions,
                   }
                 : null,
               reunion: reunion
@@ -252,6 +284,7 @@ export const localSajuEngine: AnalysisEngine = {
       astrology: first?.astrology ?? null,
       compatibility,
       reunion,
+      destiny,
       flow,
       interpretation: null,
     };
