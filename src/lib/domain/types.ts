@@ -29,9 +29,17 @@ export interface ReunionContext {
   contactStatus: ReunionContactStatus;
 }
 
-export type ReportKind = "personal" | "couple" | "reunion";
+export type ReportKind = "personal" | "couple" | "reunion" | "destiny";
 
-export type AnalysisTabId = "overview" | "saju" | "ziwei" | "astrology" | "compatibility" | "reunion" | "flow";
+export type AnalysisTabId =
+  | "overview"
+  | "destiny"
+  | "reunion"
+  | "saju"
+  | "ziwei"
+  | "astrology"
+  | "compatibility"
+  | "flow";
 
 export interface AnalysisDetail {
   heading: string;
@@ -112,5 +120,6 @@ export interface FortuneReport {
 /** What the input pages hand to the report page. */
 export type AnalysisRequest =
   | { kind: "personal"; subjects: [BirthInfo] }
+  | { kind: "destiny"; subjects: [BirthInfo] }
   | { kind: "couple"; subjects: [BirthInfo, BirthInfo] }
   | { kind: "reunion"; subjects: [BirthInfo, BirthInfo]; reunion: ReunionContext };
