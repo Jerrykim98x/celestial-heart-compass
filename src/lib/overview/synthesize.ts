@@ -3,6 +3,7 @@ import { ELEMENT_KO, MODALITY_KO } from "@/lib/astrology/tables";
 import type { AstrologyAnalysisResult } from "@/lib/astrology/types";
 import type { FiveElement, SajuChart } from "@/lib/saju";
 import type { SajuCompatibilityResult } from "@/lib/saju/compatibility";
+import type { DestinyAnalysisResult } from "@/lib/saju/destiny";
 import type { SajuFlowResult } from "@/lib/saju/flow";
 import type { ReunionAnalysisResult } from "@/lib/saju/reunion";
 import type { ZiweiAnalysisResult } from "@/lib/ziwei/types";
@@ -365,6 +366,241 @@ function buildPersonalOverview(
 
   return {
     kind: "personal",
+    sourceMode: "rule",
+    title,
+    summary,
+    keywords: [...new Set(keywords)].slice(0, 5),
+    snapshots,
+    sections,
+    details: sections.map((s) => ({ heading: s.heading, body: s.body })),
+    evidence,
+  };
+}
+
+function buildDestinyOverview(
+  subject: SynthesisSubjectInput,
+  destiny: DestinyAnalysisResult | null,
+): OverviewSynthesisResult {
+  const { info, saju, ziwei, astrology } = subject;
+  const sd = digestSaju(saju);
+  const topWin = destiny?.topGoldenWindows[0];
+  const topPlace = destiny?.meetingChannels[0];
+  const secondPlace = destiny?.meetingChannels[1];
+
+  const keywords: string[] = [];
+  if (destiny) {
+    keywords.push(`인연 지수 ${destiny.entryScore}점`);
+    if (topWin) keywords.push(`최우선 시기 ${topWin.label}`);
+    if (topPlace) keywords.push(topPlace.title.split("·")[0]?.trim() ?? topPlace.title);
+  }
+  if (sd) keywords.push(`${sd.dayPillar}일주`);
+  if (astrology) keywords.push(`${astrology.moonSign.replace(/^.\s/, "")} 감성`);
+
+  const snapshots: SystemSnapshotCard[] = [
+    {
+      system: "사주팔자",
+      hanja: "四柱",
+      badge: destiny ? `인연 ${destiny.entryScore}점 · ${destiny.spouseStarLabel}` : "인연 분석",
+      title: sd ? `${sd.dayPillar}일주 · 배우자성 ${destiny?.spouseStarElementKo ?? ""}` : "사주 인연 구조",
+      body: destiny?.summary ?? "배우자궁 합동과 배우자성 유입 시기를 기준으로 인연 진입 확률을 계산했습니다.",
+    },
+    {
+      system: "자미두수",
+      hanja: "紫微",
+      badge: destiny?.ziweiIncluded ? "부처궁 · 천이궁 반영" : "출생시간 필요",
+      title: ziwei ? `${ziwei.mingGongBranch}궁 명궁 · 부처궁 교차` : "시진 미상으로 생략",
+      body: ziwei
+        ? "부처궁과 대외 활동을 뜻하는 천이궁 성요를 교차해 새로운 인연이 닿는 환경과 분위기를 진단했습니다."
+        : "출생시간 미상 시 자미두수 명반은 추측 없이 생략하고 사주·점성술 확정치로 산출했습니다.",
+    },
+    {
+      system: "서양 점성술",
+      hanja: "星",
+      badge: astrology ? `${astrology.sunSign} · ${astrology.moonSign}` : "천궁도 분석",
+      title: astrology ? `${ELEMENT_KO[astrology.dominantElement]} 원소 기반 애정 코드` : "천궁도 미확정",
+      body: astrology
+        ? "금성과 화성, 달 별자리 배치를 분석해 매력이 가장 잘 드러나는 공간과 끌리는 상대 유형을 도출했습니다."
+        : "천궁도 확정치를 바탕으로 호감이 형성되는 환경을 분석합니다.",
+    },
+  ];
+
+  const sections: RichOverviewSection[] = [
+    {
+      category: "인연 · 총평",
+      heading: "앞으로 1년, 솔로 탈출과 새로운 인연이 들어올 전체 흐름",
+      oneLiner: destiny
+        ? `${info.name}님의 향후 1년 인연 진입 지수는 ${destiny.entryScore}점(${destiny.grade})입니다.`
+        : "새로운 인연이 자연스럽게 들어오는 시기와 공간을 정확히 겨냥하는 전략이 핵심입니다.",
+      body: [
+        destiny?.summary ?? `${info.name}님은 앞으로 새로운 인연 접점이 열리며 관계의 전환점을 맞이할 흐름에 놓여 있습니다.`,
+        sd
+          ? `사주상 ${sd.dayPillar}일주의 기질과 배우자성(${destiny?.spouseStarElementKo ?? ""})의 순환을 보면, 우연한 만남을 막연히 기다리기보다 운이 열리는 시기에 내 매력이 드러나는 공간으로 움직일 때 성사 속도가 배로 빨라집니다.`
+          : "본인의 매력이 가장 자연스럽게 드러나는 환경에 발을 들일수록 좋은 인연이 빠르게 연결됩니다.",
+      ].join(" "),
+      checkpoints: [
+        destiny ? `종합 인연 지수: ${destiny.entryScore}점 (${destiny.grade})` : "종합 인연 지수: 상승 흐름 진입",
+        topWin ? `최우선 진입 시기: ${topWin.label} (${topWin.monthPillar})` : "최우선 진입 시기: 배우자궁 합동 월운",
+        topPlace ? `최우선 만남 장소: ${topPlace.title} (${topPlace.probability}%)` : "최우선 만남 장소: 일상·취향 기반 접점",
+      ],
+      advice: topWin
+        ? `${topWin.label} 전후를 핵심 타깃 시기로 잡고, 그 1~2개월 전부터 외모·일상 컨디션과 모임 일정을 미리 열어두세요.`
+        : "지금부터 생활 동선에 새로운 사람과 자연스럽게 마주칠 수 있는 루틴을 최소 1개 이상 추가해 보세요.",
+    },
+    {
+      category: "시기 · 골든타임",
+      heading: "언제 인연이 들어올 확률이 가장 높을까? (12개월 · 3년 타이밍)",
+      oneLiner: topWin
+        ? `가장 확률이 높은 인연 골든타임은 ${topWin.label}(${topWin.monthPillar}, ${topWin.score}점)입니다.`
+        : "배우자궁이 합으로 열리고 도화 기운이 들어오는 달이 최고의 만남 타이밍입니다.",
+      body: [
+        destiny
+          ? `향후 12개월 월운을 정밀 스캔한 결과 ${destiny.topGoldenWindows
+              .map((w) => `${w.label}(${w.monthPillar}, ${w.score}점)`)
+              .join(", ")} 세 구간에 배우자궁 합동·배우자성 유입·도화 기운이 집중됩니다.`
+          : "다가오는 상승 월운에 소개팅과 외부 모임을 집중 배치하면 호감이 연애로 이어질 가능성이 크게 높아집니다.",
+        destiny?.yearlyOutlook.length
+          ? `중장기 3년 흐름으로 보면 ${destiny.yearlyOutlook
+              .map((y) => `${y.year}년(${y.yearPillar}, ${y.score}점)`)
+              .join(" → ")} 순으로 인연의 문이 열리므로, 상승 연도와 골든타임 월이 겹치는 시기를 놓치지 않는 것이 중요합니다.`
+          : "연도별 세운의 리듬과 월운이 맞물리는 구간에 적극적으로 움직이면 오래가는 인연을 만날 수 있습니다.",
+      ].join(" "),
+      checkpoints: [
+        topWin ? `1순위 골든타임: ${topWin.label} (${topWin.monthPillar}) — ${topWin.reasons[0]}` : "1순위 시기: 배우자궁 합동 월운",
+        destiny?.topGoldenWindows[1]
+          ? `2순위 유력 시기: ${destiny.topGoldenWindows[1].label} (${destiny.topGoldenWindows[1].monthPillar}) — ${destiny.topGoldenWindows[1].score}점`
+          : "2순위 시기: 배우자성 유입 월운",
+        destiny?.cautionWindows[0]
+          ? `신중 검증 시기: ${destiny.cautionWindows.map((w) => w.label).join(", ")} (충·형 파동 주의)`
+          : "타이밍 원칙: 상승기에 만남 일정을 집중 배치하고 평온기에는 친밀도 다지기",
+      ],
+      advice: "골든타임 달에는 귀찮더라도 들어오는 소개팅·모임 초대를 거절하지 말고 최소 2~3번 이상 새로운 자리에 얼굴을 비추세요.",
+    },
+    {
+      category: "장소 · 만남 경로",
+      heading: "어디서 만날 확률이 가장 높을까? (공간 · 경로 집중 분석)",
+      oneLiner: topPlace
+        ? `'${topPlace.title}'(${topPlace.probability}%)과 '${secondPlace?.title ?? "취향 기반 접점"}'에서 만날 확률이 가장 높습니다.`
+        : "본인의 생활 방식과 오행 기운이 자연스럽게 살아나는 공간에서 인연이 시작됩니다.",
+      body: [
+        topPlace
+          ? `사주의 배우자성 위치·오행과 점성술 배치를 교차해 보면 1순위 경로는 '${topPlace.title}'(${topPlace.probability}%)입니다. 구체적으로는 ${topPlace.places.join(", ")} 같은 공간에서 자연스럽게 대화가 트일 확률이 매우 높습니다. ${topPlace.basis}`
+          : "일상 속에서 자연스럽게 공통 관심사를 나눌 수 있는 공간이 가장 좋은 만남의 무대가 됩니다.",
+        secondPlace
+          ? `2순위로는 '${secondPlace.title}'(${secondPlace.probability}%) 경로가 강하게 열려 있으며(${secondPlace.places.join(", ")}), 두 경로를 병행하면 집-직장 반복 패턴을 깨고 훨씬 빠르게 결이 맞는 상대를 만날 수 있습니다.`
+          : "한 가지 방식만 고집하기보다 지인 소개와 관심사 모임을 병행할 때 인연 유입 속도가 빨라집니다.",
+      ].join(" "),
+      checkpoints: [
+        topPlace ? `1순위 경로(${topPlace.probability}%): ${topPlace.title} — ${topPlace.places.join(", ")}` : "1순위 경로: 일상·전문 네트워크",
+        secondPlace ? `2순위 경로(${secondPlace.probability}%): ${secondPlace.title} — ${secondPlace.places.join(", ")}` : "2순위 경로: 지인 소개·모임",
+        destiny?.meetingChannels[2]
+          ? `3순위 경로(${destiny.meetingChannels[2].probability}%): ${destiny.meetingChannels[2].title}`
+          : "확장 전략: 일회성 자리보다 2회 이상 자연스럽게 마주치는 공간 유리",
+      ],
+      advice: topPlace?.actionTip ?? "이번 달 안에 1순위 추천 경로에 해당하는 모임이나 소개 일정을 딱 하나만 먼저 잡아보세요.",
+    },
+    {
+      category: "상대 · 인연 유형",
+      heading: "앞으로 다가올 가능성이 높은 인연의 성격과 분위기",
+      oneLiner: destiny?.partnerProfile.headline ?? "대화가 편안하게 통하고 서로의 삶의 태도를 존중해 주는 성숙한 인연입니다.",
+      body: [
+        destiny?.partnerProfile.vibeSummary ??
+          "처음부터 과하게 꾸미기보다 진정성 있는 태도로 다가오는 사람과 깊은 신뢰를 쌓게 됩니다.",
+        destiny?.partnerProfile.traits.join(" ") ??
+          "서로의 개인 영역을 인정해 주면서도 중요한 순간에는 든든하게 곁을 지켜주는 파트너와 인연이 깊습니다.",
+      ].join(" "),
+      checkpoints: [
+        destiny?.partnerProfile.traits[0] ?? "성향: 자기 일과 일상에 성실하며 대화가 통하는 타입",
+        destiny?.partnerProfile.traits[1] ?? "관계 방식: 가벼운 썸보다 진지하고 오래가는 연애 선호",
+        destiny?.partnerProfile.traits[2] ?? "어울리는 분야: 본인의 부족한 오행을 자연스럽게 채워주는 직군·기질",
+      ],
+      advice: "첫눈에 강렬하게 자극적인 사람보다, 두 번째 만났을 때 마음이 한결 편안해지고 대화가 술술 풀리는 상대에게 기회를 주세요.",
+    },
+    {
+      category: "매력 · 어필 포인트",
+      heading: "이성이 나에게 반하는 결정적 매력과 첫인상 관리법",
+      oneLiner: sd?.isStrong
+        ? "자기 일에 몰입할 때 나오는 단단한 자신감과 차분한 여유가 가장 큰 매력 포인트입니다."
+        : "상대의 말을 섬세하게 경청하고 분위기를 부드럽게 만드는 따뜻한 센스가 가장 큰 매력입니다.",
+      body: [
+        astrology
+          ? `${info.name}님은 ${astrology.sunSign}의 선명한 개성과 ${astrology.moonSign}의 섬세한 감수성을 함께 지니고 있어, 억지로 분위기를 띄우려 애쓰지 않아도 진솔한 대화를 나눌 때 상대가 자연스럽게 호감을 느낍니다.`
+          : "과장된 어필보다 본인의 취향과 생각을 차분하게 풀어낼 때 상대방이 깊은 매력을 느낍니다.",
+        sd?.yongEl
+          ? `특히 스타일링이나 데이트 장소 선택 시 ${SAJU_EL_PLAIN[sd.yongEl]} 이미지를 살짝 살려주면 첫인상의 호감도와 신뢰감이 한층 높아집니다.`
+          : "단정하면서도 본인의 취향이 느껴지는 깔끔한 스타일링과 여유 있는 대화 속도가 좋은 인상을 남깁니다.",
+      ].join(" "),
+      checkpoints: [
+        "결정적 매력: 진심 어린 경청과 자기만의 취향·기준이 느껴지는 안정된 태도",
+        "피해야 할 실수: 첫 만남에서 방어적으로 선을 긋거나 반대로 지나치게 빠르게 미래를 재촉하는 태도",
+        "호감 상승 팁: 상대방의 이야기 중 인상 깊었던 디테일을 기억해 다음 대화에서 자연스럽게 언급하기",
+      ],
+      advice: "새로운 사람을 만날 때는 '이 사람이 내 이상형일까?' 평가하기보다, 2시간 동안 즐거운 대화를 나눈다는 가벼운 마음으로 임해 보세요.",
+    },
+    {
+      category: "행동 · 인연 전략",
+      heading: "좋은 인연을 실제 연애로 연결하는 현실 실천 플랜",
+      oneLiner: "타이밍(언제)과 공간(어디서)이 맞물릴 때 작은 호감 표현 하나가 연애의 시작점이 됩니다.",
+      body: [
+        "아무리 강한 인연운이 들어와도 집과 직장만 오가며 새로운 접점을 차단하거나, 호감이 생겼는데도 상대가 먼저 다가오기만을 기다리면 좋은 기회가 스쳐 지나가기 쉽습니다.",
+        "다가오는 골든타임에 맞춰 추천 만남 경로 1~2곳에 발을 들이고, 괜찮은 사람이 나타났을 때는 '오늘 대화 즐거웠다, 다음에 커피 한잔 더 하자'처럼 부담 없는 애프터 신호를 먼저 건네는 것만으로도 연애 성사율이 크게 달라집니다.",
+      ].join(" "),
+      checkpoints: [
+        "1단계 (준비): 상승 월운 전 프로필·일상 루틴 정돈 및 지인에게 솔로 의사 가볍게 공유",
+        "2단계 (노출): 1·2순위 추천 경로에 월 2회 이상 참여해 자연스러운 접점 확보",
+        "3단계 (연결): 대화가 편한 상대에게는 3일 이내 가벼운 후속 연락으로 호감 신호 전달",
+      ],
+      advice: "완벽한 조건의 사람을 한 번에 찾으려 하기보다, 편안하게 웃을 수 있는 사람과 3번은 만나본 뒤 마음을 결정해 보세요.",
+    },
+  ];
+
+  const evidence: AnalysisEvidence[] = [
+    ...(destiny
+      ? [
+          {
+            label: "향후 1년 인연 진입 지수",
+            value: `${destiny.entryScore}점 / 100점`,
+            note: destiny.grade,
+          },
+          {
+            label: "최우선 인연 골든타임",
+            value: topWin ? `${topWin.label} (${topWin.monthPillar})` : "월운 흐름 참고",
+            note: topWin?.tags.join(" · ") || topWin?.reasons[0],
+          },
+          {
+            label: "확률 1위 만남 경로",
+            value: topPlace ? `${topPlace.title} (${topPlace.probability}%)` : "일상 접점 확장",
+            note: topPlace?.places.slice(0, 2).join(" · "),
+          },
+        ]
+      : []),
+    ...(sd
+      ? [
+          { label: "사주 일주 · 배우자성", value: `${sd.dayPillar}일주 · ${destiny?.spouseStarLabel ?? ""}`, note: `오행 ${destiny?.spouseStarElementKo ?? ""}` },
+        ]
+      : []),
+    ...(astrology
+      ? [
+          {
+            label: "애정 · 정서 별자리",
+            value: `태양 ${astrology.sunSign} · 달 ${astrology.moonSign}`,
+            note: astrology.placements.find((p) => p.id === "venus")
+              ? `금성 ${astrology.placements.find((p) => p.id === "venus")?.sign}`
+              : undefined,
+          },
+        ]
+      : []),
+  ];
+
+  const title = destiny
+    ? `${info.name}님의 솔로 인연운 리포트 — ${destiny.grade} (${destiny.entryScore}점)`
+    : `${info.name}님의 솔로 인연운 심층 리포트`;
+
+  const summary =
+    destiny?.summary ??
+    `${info.name}님에게 새로운 인연이 들어올 유력 시기와 확률 높은 만남 장소·경로, 다가올 상대의 특징을 종합 분석한 솔로 전용 인연 리포트입니다.`;
+
+  return {
+    kind: "destiny",
     sourceMode: "rule",
     title,
     summary,
@@ -879,10 +1115,14 @@ export function synthesizeOverview(
   compatibility: SajuCompatibilityResult | null,
   flow: SajuFlowResult | null,
   reunion: ReunionAnalysisResult | null = null,
+  destiny: DestinyAnalysisResult | null = null,
 ): OverviewSynthesisResult | null {
   const first = subjects[0];
   if (!first) return null;
 
+  if (kind === "destiny") {
+    return buildDestinyOverview(first, destiny);
+  }
   if (kind === "reunion" && subjects[1]) {
     return buildReunionOverview(first, subjects[1], compatibility, flow, reunion);
   }
